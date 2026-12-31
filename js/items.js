@@ -213,7 +213,9 @@ function roomBg(wall, floor, garden, tod) {
     for (let x = 0; x < W; x++) { q.s(x, 0, INK); q.r(x, 1, 1, 3, '#fff8ec'); q.s(x, 4, dk('#ffe0c8', .2)); }
     (FLOORS[floor] || FLOORS.wood).d(q);
     q.r(0, FY - 6, W, 6, '#fff8ec'); q.r(0, FY - 6, W, 1, '#e4cdb8'); q.r(0, FY - 1, W, 1, INK);
-    for (let x = 0; x < W; x++) for (let y = FY; y < FY + 3; y++) { const i = y * W + x; q.d[i] = dk(q.d[i], .2); }
+    for (let x = 0; x < W; x++) for (let y = FY; y < FY + 3; y++) { const i = y * W + x; if (q.d[i]) q.d[i] = dk(q.d[i], .2); }
+    /* свои обои и пол лежат под плинтусом и карнизом */
+    const mw = WALLS[wall] && WALLS[wall].art, mf = FLOORS[floor] && FLOORS[floor].art; if (mw || mf) { const o = newCanvas(W, H), x = o.getContext('2d'); if (mw) artTile(x, ARTCV[wall], 0, FY); if (mf) { x.save(); x.beginPath(); x.rect(0, FY, W, H - FY); x.clip(); artTile(x, ARTCV[floor], FY, H - FY); x.restore(); x.fillStyle = 'rgba(43,29,82,.2)'; x.fillRect(0, FY, W, 3); } x.drawImage(q.cv(), 0, 0); return _bg[k] = o; }
   } else outdoor(q, wall, tod);
   return _bg[k] = q.cv();
 }

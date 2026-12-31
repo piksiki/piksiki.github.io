@@ -79,19 +79,23 @@ function fountain(f) {
   }));
 }
 const _shop = {};
+/* уют: у каждого магазина своя ткань, ковёр, полки, растения и спящий кот на прилавке */
+const COZY = { boutique: { wall: 'hearts', floor: 'darkwood', rug: ['#cdb4f4', '#fff0fa', '#b48cf0'], wood: ['#e8b48c', '#c98a62'] }, salon: { wall: 'lilac', floor: 'checkpink', rug: ['#ff9ec7', '#fff6fa', '#ff6fa8'], wood: ['#ffffff', '#ffd0e2'] }, arcade: { wall: 'stars', floor: 'carpet', rug: ['#ffc52e', '#6f5ad0', '#ff5c93'], wood: ['#7a68d8', '#4a3f96'] }, furn: { wall: 'mintdot', floor: 'wood' } };
+const rugEl = (q, x, y, rx, ry, c) => { q.p(z => z.e(x, y, rx, ry, c[0]), { sh: .1 }); q.e(x, y, rx - 3, ry - 2, c[1]); q.e(x, y, rx - 6, ry - 3.4, c[2]); q.e(x, y, rx - 9, ry - 5, c[1]); };
+const KITTY = make(26, 14, g => { g.p(q => { q.e(14, 9, 11, 5, '#ffb86a'); q.poly([[1, 5], [3, 0], [7, 4]], '#ffb86a'); q.poly([[8, 4], [11, 0], [13, 5]], '#ffb86a'); q.e(7, 7, 6, 5, '#ffb86a'); q.on(z => { z.r(16, 4, 2, 4, '#e88a3a'); z.r(20, 5, 2, 4, '#e88a3a'); z.e(7, 9, 4, 2.4, '#fff4e2'); }); }); g.r(4, 7, 2, 1, INK).r(9, 7, 2, 1, INK).r(7, 8, 1, 1, '#ff6f96'); });
+function wallWindow(x, wx, wy) { const w = furnSprite('window1'); x.drawImage(skySprite(tod(), isWinter()), 120, 0, 60, 50, wx + 4, wy + 3, w.width - 8, w.height - 8); x.drawImage(w, wx, wy); }
 function shopBg(k) {
-  if (_shop[k]) return _shop[k];
-  const s = SHOPS[k], q = new G(W, H);
-  const wall = { market: 'tileyel', furn: 'mintdot', boutique: 'hearts', salon: 'lilac', arcade: 'stars' }[k];
-  const c = roomBg(wall, { market: 'checkpink', furn: 'wood', boutique: 'checkpink', salon: 'checkblue', arcade: 'carpet' }[k]), o = newCanvas(W, H), x = o.getContext('2d');
-  x.drawImage(c, 0, 0);
-  for (let i = 0; i < 24; i++) { const cc = s.aw[i % 2]; q.r(i * 8, 4, 8, 9, cc); q.e(i * 8 + 4, 13, 4, 3.4, dk(cc, .06)); }
-  [44, 72].forEach(y => { q.p(z => z.rr(8, y, 74, 4, WL)); });
-  [44, 72].forEach(y => { q.p(z => z.rr(110, y, 74, 4, WL)); });
-  q.p(z => z.r(48, 100, 96, 30, s.roof)); q.p(z => z.rr(44, 95, 104, 7, '#fff8ec')); q.on(z => { for (let i = 0; i < 6; i++) z.a(56 + i * 15, 112, HRT, { R: lt(s.roof, .5) }); });
+  const key = k + tod(); if (_shop[key]) return _shop[key];
+  const s = SHOPS[k], z0 = COZY[k] || COZY.boutique, q = new G(W, H), o = newCanvas(W, H), x = o.getContext('2d'); x.drawImage(roomBg(z0.wall, z0.floor), 0, 0);
+  if (k !== 'arcade') { [[10, 26], [150, 26]].forEach(([a, b]) => wallWindow(x, a, b)); }
+  for (let i = 0; i < 24; i++) { const c = s.aw[i % 2]; q.r(i * 8, 0, 8, 7, c); q.e(i * 8 + 4, 7, 4, 3.4, dk(c, .06)); }
+  const [w1, w2] = z0.wood; [[4, 58], [130, 58]].forEach(([a, w]) => { q.p(z => z.rr(a, 72, w, 38, w1, 1)); q.r(a + 3, 75, w - 6, 15, dk(w2, .12)); q.r(a + 3, 93, w - 6, 14, dk(w2, .12)); });
+  q.p(z => z.r(66, 24, 60, 4, w1));
+  rugEl(q, 96, 152, 66, 15, z0.rug); q.p(z => z.r(64, 98, 64, 26, s.roof)); for (let i = 0; i < 8; i++) q.r(67 + i * 8, 104, 4, 17, lt(s.roof, .3)); q.p(z => z.rr(60, 93, 72, 7, '#fff8ec')); q.on(z => { for (let i = 0; i < 7; i++) z.a(65 + i * 9, 95, ['R.R', 'RRR', '.R.'], { R: lt(s.roof, .35) }); });
   x.drawImage(q.cv(), 0, 0);
-  const pool = k === 'market' ? Object.keys(FOOD).map(foodSprite) : k === 'furn' ? ['cactus', 'flowers', 'teddy', 'lampS', 'duck', 'ball', 'cakeS', 'gnome'].map(i => furnSprite(i)) : k === 'boutique' ? Object.keys(WEAR).filter(i => WEAR[i].c === 'hat').map(wearIcon) : k === 'salon' ? Object.keys(DYES).map(dyeIcon) : ['ball', 'duck', 'teddy', 'letters', 'cakeS', 'gnome'].map(i => furnSprite(i));
-  let i = 0; [[10, 44], [10, 72], [112, 44], [112, 72]].forEach(([a, y]) => { let p = a; while (true) { const sp = pool[(i * 5 + 1) % pool.length]; i++; if (p + sp.width > a + 72) break; x.drawImage(sp, p, y - sp.height + 1); p += sp.width + 2; } });
-  return _shop[k] = o;
+  const pool = k === 'furn' ? ['cactus', 'flowers', 'teddy', 'lampS', 'duck', 'ball', 'cakeS', 'gnome'].map(i => furnSprite(i)) : k === 'boutique' ? Object.keys(WEAR).filter(i => WEAR[i].c === 'hat').map(wearIcon) : k === 'salon' ? Object.keys(DYES).map(dyeIcon) : ['ball', 'duck', 'teddy', 'letters', 'cakeS', 'gnome'].map(i => furnSprite(i));
+  let i = 0; [[8, 91, 50], [8, 108, 50], [134, 91, 50], [134, 108, 50], [68, 25, 56]].forEach(([a, y, w]) => { let p = a; for (let n = 0; n < 9; n++) { const sp = pool[(i * 5 + 1) % pool.length]; i++; const h = Math.min(k === 'arcade' ? 14 : 16, sp.height), ww = Math.round(sp.width * h / sp.height); if (p + ww > a + w) break; x.drawImage(sp, p, y - h, ww, h); p += ww + 3; } });
+  const pl = furnSprite('plant1'); x.drawImage(pl, 0, 142 - pl.height); x.save(); x.translate(W, 0); x.scale(-1, 1); x.drawImage(pl, 0, 142 - pl.height); x.restore(); x.drawImage(KITTY, 103, 81);
+  return _shop[key] = o;
 }
 const isWinter = () => [11, 0, 1].includes(new Date().getMonth());

@@ -6,9 +6,11 @@ const ROOMS = ['living', 'kitchen', 'bed', 'bath', 'garden'];
 const RN = { living: 'Гостиная', kitchen: 'Кухня', bed: 'Спальня', bath: 'Ванная', garden: 'Сад' };
 const NEED = [14, 90, 280, 560];
 const NAMES = ['Пломбир', 'Плюшка', 'Кефир', 'Бублик', 'Зюзя', 'Тефтель', 'Мармелад', 'Пончик', 'Изюм', 'Кнопка', 'Фунтик', 'Пельмень', 'Ириска', 'Шуруп', 'Батон'];
+/* эти страницы книги знают все */
+const REC0 = ['omelet', 'blini', 'pelmeni', 'salad', 'sandwich', 'cake', 'pizza'];
 const I = (id, x, y, f = 0) => ({ id, x, y, f });
 function newPet(name, egg) {
-  return { name, egg, sp: null, st: 0, gp: 0, mist: 0, tot: 0, games: 0, sweets: 0, ufo: 0, hunger: 60, happy: 70, clean: 90, energy: 90, sick: 0, sleep: 0, kg: 1, born: Date.now(), wear: { hat: null, eyes: null, neck: null, back: null, make: [] }, dye: null, love: null };
+  return { name, egg, sp: null, st: 0, gp: 0, mist: 0, tot: 0, games: 0, sweets: 0, ufo: 0, hunger: 60, happy: 70, clean: 90, energy: 90, sick: 0, sleep: 0, kg: 1, born: Date.now(), wear: { hat: null, eyes: null, neck: null, back: null, make: [] }, dye: null, love: null, act: {} };
 }
 function fresh() {
   return {
@@ -23,7 +25,7 @@ function fresh() {
       bath: { wall: 'tileblue', floor: 'checkblue', items: [I('tub', 40, 130), I('toilet', 96, 124), I('basin', 136, 124), I('washer', 172, 124), I('duck', 78, 146)] },
       garden: { wall: isWinter() ? 'winter' : 'meadow', floor: '', items: [I('tree', 32, 132), I('bench', 128, 130), I('mailbox', 176, 132)] }
     },
-    poops: [], seen: {}, gags: {}, ing: { flour: 2, egg: 3, milkb: 1, meat: 1 }, rec: ['omelet', 'blini', 'pelmeni', 'salad'], stars: {}, stk: {}, page: [], crafts: [], world: 0, fr: {}, ask: {}, chat: {}, guest: null, skin: {}, c: {}, ach: [], quests: [], gift: '', best: {}, album: []
+    poops: [], seen: {}, gags: {}, bag: {}, dishes: [], run: null, ing: { flour: 2, egg: 3, milkb: 1, meat: 1, bread: 1, tomato: 1, cheese: 1, sprink: 1, cherry: 1, mmarsh: 1 }, rec: REC0.slice(), stars: {}, stk: {}, page: [], crafts: [], art: [], world: 0, fr: {}, ask: {}, chat: {}, guest: null, skin: {}, c: {}, ach: [], quests: [], gift: '', best: {}, album: []
   };
 }
 let S = null;
@@ -37,30 +39,33 @@ const num0 = (v, d, a = 0, b = 1e9) => Number.isFinite(+v) && v !== null && v !=
 function tidy(d) {
   if (!isObj(d) || d.v !== 1 || !isObj(d.pet)) return null;
   const f = fresh(), o = f, cnt = (src, ok) => { const r = {}; if (isObj(src)) for (const k in src) if (ok(k)) { const n = Math.floor(num0(src[k], 0, 0, 1e7)); if (n > 0) r[k] = n; } return r; }, has = m => k => Object.prototype.hasOwnProperty.call(m, k), arr = (a, ok) => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string' && ok(x)))] : [];
-  o.t = num0(d.t, Date.now(), 0, Date.now()); ['coins', 'gen', 'world'].forEach(k => { o[k] = Math.floor(num0(d[k], f[k], 0, 1e7)); }); o.world = Math.min(o.world, 3); o.gen = Math.max(1, o.gen); o.sound = num0(d.sound, 2, 0, 2) | 0; o.light = d.light ? 1 : 0; if (ROOMS.includes(d.room)) o.room = d.room;
+  o.t = num0(d.t, Date.now(), 0, Date.now()); ['coins', 'gen', 'world'].forEach(k => { o[k] = Math.floor(num0(d[k], f[k], 0, 1e7)); }); o.world = Math.min(o.world, 99); o.gen = Math.max(1, o.gen); o.sound = num0(d.sound, 2, 0, 2) | 0; o.light = d.light ? 1 : 0; if (ROOMS.includes(d.room)) o.room = d.room;
   o.crafts = (Array.isArray(d.crafts) ? d.crafts : []).slice(0, 24).filter(c => isObj(c) && /^x\d{1,3}$/.test(c.id) && Array.isArray(c.parts)).map(c => ({ id: c.id, n: String(c.n).slice(0, 24), use: has(USES)(c.use) ? c.use : 'none', parts: c.parts.slice(0, 24).filter(p => Array.isArray(p) && has(PART)(p[0])).map(p => [p[0], num0(p[1], 0, 0, 64) | 0, num0(p[2], 0, 0, 64) | 0, has(PAINTS)(p[3]) ? p[3] : 'pink']) })).filter(c => c.parts.length);
-  for (const k in FURN) if (FURN[k].custom) delete FURN[k]; o.crafts.forEach(regCraft);
+  o.art = tidyArt(d.art); regMine(o);
   o.food = cnt(d.food, has(FOOD)); o.furn = cnt(d.furn, has(FURN)); o.ing = cnt(d.ing, has(ING)); o.stk = cnt(d.stk, has(STK)); o.stars = cnt(d.stars, has(REC)); for (const k in o.stars) o.stars[k] = Math.min(3, o.stars[k]); o.gags = cnt(d.gags, has(GAGN)); o.seen = cnt(d.seen, has(SPEC)); o.c = cnt(d.c, k => /^\w{1,12}$/.test(k)); o.best = cnt(d.best, k => /^\w{1,12}$/.test(k)); o.fr = cnt(d.fr, k => RES.some(r => r.id === k));
-  o.rec = arr(d.rec, has(REC)); if (!o.rec.length) o.rec = f.rec; o.ach = arr(d.ach, x => ACH.some(a => a[2] === x)); o.toys = [...new Set([...f.toys, ...arr(d.toys, has(TOY))])]; const w = isObj(d.own) ? d.own : {}; o.own = { wear: arr(w.wear, has(WEAR)), dye: arr(w.dye, has(DYES)), wall: [...new Set([...f.own.wall, ...arr(w.wall, has(WALLS))])], floor: [...new Set([...f.own.floor, ...arr(w.floor, has(FLOORS))])], out: [...new Set([...f.own.out, ...arr(w.out, has(OUT))])] };
+  o.rec = [...new Set([...REC0, ...arr(d.rec, has(REC))])]; o.bag = cnt(d.bag, k => has(FOOD)(k) || has(ING)(k)); for (const k in o.bag) o.bag[k] = Math.min(o.bag[k], 99); o.dishes = (Array.isArray(d.dishes) ? d.dishes : []).slice(0, 12).map(tidyDish).filter(Boolean); o.run = tidyRun(d.run); o.ach = arr(d.ach, x => ACH.some(a => a[2] === x)); o.toys = [...new Set([...f.toys, ...arr(d.toys, has(TOY))])]; const w = isObj(d.own) ? d.own : {}; o.own = { wear: arr(w.wear, has(WEAR)), dye: arr(w.dye, has(DYES)), wall: [...new Set([...f.own.wall, ...arr(w.wall, has(WALLS))])], floor: [...new Set([...f.own.floor, ...arr(w.floor, has(FLOORS))])], out: [...new Set([...f.own.out, ...arr(w.out, has(OUT))])] };
   o.quests = (Array.isArray(d.quests) ? d.quests : []).slice(0, 3).map(q => { const t = isObj(q) && QUESTS.find(x => x.k === q.k); return t && { k: t.k, n: t.n, base: num0(q.base, 0), said: q.said ? 1 : 0 }; }).filter(Boolean); o.gift = typeof d.gift === 'string' ? d.gift.slice(0, 10) : '';
   o.page = (Array.isArray(d.page) ? d.page : []).slice(0, 40).filter(p => isObj(p) && has(STK)(p.id)).map(p => ({ id: p.id, x: num0(p.x, 50, 0, 100), y: num0(p.y, 50, 0, 100) })); o.album = (Array.isArray(d.album) ? d.album : []).slice(0, 60).filter(a => isObj(a) && has(SPEC)(a.sp)).map(a => ({ sp: a.sp, name: String(a.name).slice(0, 14), gen: num0(a.gen, 1) | 0 }));
   if (isObj(d.ask)) for (const k in d.ask) if (resOf(k) && isObj(d.ask[k]) && has(FOOD)(d.ask[k].f)) o.ask[k] = { f: d.ask[k].f, r: 25 + FOOD[d.ask[k].f].pr * 2 };
   o.poops = (Array.isArray(d.poops) ? d.poops : []).slice(0, 5).filter(p => isObj(p) && ROOMS.includes(p.r)).map(p => ({ r: p.r, x: num0(p.x, 90, 10, 180) | 0, y: num0(p.y, 146, 120, 166) | 0 }));
   if (isObj(d.rooms)) for (const r of ROOMS) { const q = d.rooms[r]; if (!isObj(q) || !Array.isArray(q.items)) continue; o.rooms[r] = { wall: has(r === 'garden' ? OUT : WALLS)(q.wall) ? q.wall : f.rooms[r].wall, floor: r === 'garden' ? '' : has(FLOORS)(q.floor) ? q.floor : f.rooms[r].floor, items: q.items.slice(0, 40).filter(i => isObj(i) && has(FURN)(i.id)).map(i => ({ id: i.id, x: num0(i.x, 96, 0, 192) | 0, y: num0(i.y, 140, 0, 168) | 0, f: i.f ? 1 : 0, off: i.off ? 1 : 0, ...(has(PAINTS)(i.c) ? { c: i.c } : {}) })) }; }
   const p = d.pet, n = newPet(String(p.name || 'Пиксик').slice(0, 14), num0(p.egg, 0, 0, 4) | 0); ['gp', 'mist', 'tot', 'games', 'sweets', 'ufo', 'born'].forEach(k => { n[k] = num0(p[k], n[k], 0, 1e14); }); ['hunger', 'happy', 'clean', 'energy'].forEach(k => { n[k] = num0(p[k], n[k], 0, 100); }); n.sick = num0(p.sick, 0, 0, 2) | 0; n.sleep = p.sleep ? 1 : 0; n.kg = num0(p.kg, 1, 1, 99);
-  if (has(SPEC)(p.sp)) { n.sp = p.sp; n.st = SPEC[p.sp].st; } n.dye = has(DYES)(p.dye) ? p.dye : null; n.love = has(FOOD)(p.love) ? p.love : null; if (isObj(p.wear)) { for (const k of ['hat', 'eyes', 'neck', 'back']) if (has(WEAR)(p.wear[k]) && WEAR[p.wear[k]].c === k) n.wear[k] = p.wear[k]; n.wear.make = arr(p.wear.make, k => has(WEAR)(k) && WEAR[k].c === 'make'); }
+  if (has(SPEC)(p.sp)) { n.sp = p.sp; n.st = SPEC[p.sp].st; } n.dye = has(DYES)(p.dye) ? p.dye : null; n.love = has(FOOD)(p.love) ? p.love : null; n.act = cnt(p.act, k => ACTS.includes(k)); if (isObj(p.wear)) { for (const k of ['hat', 'eyes', 'neck', 'back']) if (has(WEAR)(p.wear[k]) && WEAR[p.wear[k]].c === k) n.wear[k] = p.wear[k]; n.wear.make = arr(p.wear.make, k => has(WEAR)(k) && WEAR[k].c === 'make'); }
   if (isObj(d.skin)) for (const k in d.skin) if (has(FURN)(k) && Array.isArray(d.skin[k])) o.skin[k] = d.skin[k].filter(c => has(PAINTS)(c)).slice(0, 20);
   o.pet = n; return o;
 }
 function load(id) { try { return tidy(JSON.parse(ls.get(SKEY(id)))); } catch (e) { return null; } }
 let noSave = false;
-function save() { if (!S || !S.pet || noSave || !Prof.cur) return; S.t = Date.now(); ls.set(SKEY(Prof.cur), JSON.stringify(S)); }
+function save() { if (!S || !S.pet || noSave || !Prof.cur) return; S.t = Date.now(); const ok = ls.set(SKEY(Prof.cur), JSON.stringify(S)); if (!ok && !save.warned) { save.warned = 1; toast('Браузер не даёт сохранить игру: мало места или приватное окно'); } return ok; }
 const enc = o => { const b = new TextEncoder().encode(JSON.stringify(o)); let s = ''; for (const c of b) s += String.fromCharCode(c); return 'PIXIES1.' + btoa(s); };
 const dec = t => { const m = /PIXIES1\.([A-Za-z0-9+/=]+)/.exec(t.replace(/\s+/g, '')); if (!m) return null; try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)))); } catch (e) { return null; } };
 
 /* ---------- холсты ---------- */
 const view = $('#scene'), vx = view.getContext('2d');
 const buf = newCanvas(W, H), cx = buf.getContext('2d');
+/* крупный холст для карт и подземелий: вдвое подробнее */
+const hbuf = newCanvas(W * 2, H * 2), hx = hbuf.getContext('2d');
+const isHi = () => scene === 'game' && game && game.hi || scene === 'shop' && Shop.k === 'market' && Market.at === 'map';
 const dark = newCanvas(W, H), dx = dark.getContext('2d');
 cx.imageSmoothingEnabled = false;
 let T = 0, scene = 'home', shopK = null, cam = 0, edit = null, game = null, shake = 0, flash = 0;
@@ -97,7 +102,7 @@ function run(fn, opt = {}) {
     async hop(n = 1, h = 9) { for (let i = 0; i < n; i++) { Snd.play('hop'); await tween(.28, f => { P.oy = -Math.sin(f * Math.PI) * h; P.sy = f > .85 ? .92 : 1; }, my); P.oy = 0; P.sy = 1; } },
     async spin(sec = .5, turns = 1) { await tween(sec, f => { const c = Math.cos(f * turns * Math.PI * 2); P.flip = Math.abs(c) < .15 ? .15 : c; }, my); P.flip = 1; },
     async eat(id, bites = 3) {
-      const sp = foodSprite(id), pr = a.prop({ y: 999, b: 0, draw(c) { const w = Math.round(sp.width * (1 - this.b / bites)); if (w > 0) c.drawImage(sp, 0, 0, w, sp.height, Math.round(P.x) - 9, Math.round(P.y - P.z) - 23, w, sp.height); } });
+      const own = eatPic, sp = own || foodSprite(id), dx = Math.round(sp.width / 2) - 1; eatPic = null; const pr = a.prop({ y: 999, b: 0, draw(c) { const w = Math.round(sp.width * (1 - this.b / bites)); if (w > 0) c.drawImage(sp, 0, 0, w, sp.height, Math.round(P.x) - dx, Math.round(P.y - P.z) - sp.height - 2, w, sp.height); } });
       a.o({ e: 'star', m: 'open', a: 'hold' }); await a.w(.5);
       for (let i = 0; i < bites; i++) {
         a.o({ e: 'open', m: 'big', a: 'hold' }); await a.w(.16);
@@ -134,6 +139,8 @@ function toast(t, img) {
 }
 
 /* ---------- экономика, задания, достижения ---------- */
+/* что питомец делал на текущей стадии: от этого зависит следующая форма */
+const ACTS = ['bath', 'cook', 'town', 'craft', 'deco', 'wish', 'fit', 'pet', 'toy', 'battle'];
 const QUESTS = [
   { k: 'feed', n: 3, r: 40, t: 'Покормить питомца 3 раза' }, { k: 'game', n: 2, r: 70, t: 'Сыграть в 2 мини-игры' },
   { k: 'pet', n: 15, r: 35, t: 'Погладить 15 раз' }, { k: 'bath', n: 1, r: 35, t: 'Устроить купание' },
@@ -142,17 +149,18 @@ const QUESTS = [
   { k: 'gag', n: 3, r: 50, t: 'Увидеть 3 прикола' }, { k: 'magic', n: 1, r: 60, t: 'Угостить чем-то из «Чудес»' },
   { k: 'use', n: 4, r: 45, t: 'Нажать на 4 предмета мебели, чтобы питомец ими занялся' }, { k: 'wish', n: 1, r: 40, t: 'Загадать желание у фонтана' },
   { k: 'friend', n: 2, r: 50, t: 'Поздороваться с 2 прохожими в парке' }, { k: 'cook', n: 1, r: 60, t: 'Приготовить блюдо по книге рецептов' }, { k: 'paint', n: 1, r: 45, t: 'Перекрасить любой предмет' },
-  { k: 'craft', n: 1, r: 80, t: 'Собрать мебель в мастерской' }, { k: 'battle', n: 2, r: 70, t: 'Победить в 2 боях пикси-квеста' },
+  { k: 'craft', n: 1, r: 80, t: 'Собрать мебель в мастерской' }, { k: 'battle', n: 2, r: 70, t: 'Очистить 2 комнаты в пикси-квесте' },
   { k: 'throw', n: 2, r: 40, t: 'Поднять питомца и уронить на пол 2 раза' }
 ];
 const ACH = [
   ['feed', 25, 'Личный повар', 'Накормить 25 раз', 100], ['pet', 200, 'Заглаженный', 'Погладить 200 раз', 120], ['game', 15, 'Киберспортсмен', 'Сыграть 15 раз', 150],
-  ['gagkind', 10, 'Любитель цирка', 'Открыть 10 разных приколов', 200], ['form', 8, 'Биолог', 'Открыть 8 форм питомцев', 250], ['furn', 15, 'Хомяк-дизайнер', 'Купить 15 предметов для дома', 200],
+  ['gagkind', 10, 'Любитель цирка', 'Открыть 10 разных приколов', 200], ['form', 8, 'Биолог', 'Открыть 8 форм питомцев', 250], ['form', 20, 'Профессор пиксиков', 'Открыть 20 форм питомцев', 600], ['furn', 15, 'Хомяк-дизайнер', 'Купить 15 предметов для дома', 200],
   ['wearbuy', 10, 'Икона стиля', 'Купить 10 вещей или красок', 200], ['poop', 20, 'Говорящий с кучками', 'Убрать 20 кучек', 100], ['evo', 4, 'Дедушка Дарвин', 'Пройти 4 эволюции', 150],
-  ['throw', 20, 'Космическая программа', 'Уронить питомца 20 раз (он не против)', 80], ['spent', 3000, 'Кошелёк худеет', 'Потратить 3000 монет', 200], ['cook', 10, 'Шеф-повар', 'Приготовить 10 блюд', 200], ['stick', 25, 'Липкие пальцы', 'Собрать 25 разных наклеек', 250], ['boss', 3, 'Гроза бытовой техники', 'Победить всех боссов', 400],
+  ['throw', 20, 'Космическая программа', 'Уронить питомца 20 раз (он не против)', 80], ['spent', 3000, 'Кошелёк худеет', 'Потратить 3000 монет', 200], ['cook', 10, 'Шеф-повар', 'Приготовить 10 блюд', 200], ['stick', 25, 'Липкие пальцы', 'Собрать 25 разных наклеек', 250], ['boss', 3, 'Гроза Большого Аппетита', 'Победить 3 боссов пикси-квеста', 400],
   ['gen', 3, 'Династия', 'Вырастить 3 поколения', 300]
 ];
 function ev(k, n = 1) {
+  if (S.pet && ACTS.includes(k)) { const a = S.pet.act || (S.pet.act = {}); a[k] = (a[k] || 0) + n; }
   S.c[k] = (S.c[k] || 0) + n;
   for (const a of ACH) if (a[0] === k && S.c[k] >= a[1] && !S.ach.includes(a[2])) { S.ach.push(a[2]); coins(a[4]); toast(`Достижение «${a[2]}»: +${a[4]}`, uiIcon('star')); Snd.play('win'); }
   if (S.quests.some(q => qDone(q) && !q.said && (q.said = 1))) { toast('Задание выполнено! Заберите награду', uiIcon('tasks')); Snd.play('ok'); }
@@ -251,7 +259,7 @@ function feed(id) {
   S.food[id]--; if (!S.food[id]) delete S.food[id];
   if (!p.love) p.love = pick(Object.keys(FOOD).filter(k => FOOD[k].t !== 'magic'));
   const love = p.love === id;
-  ev('feed'); if (f.t === 'sweet') p.sweets++; if (f.t === 'magic') ev('magic');
+  ev('feed'); if (f.fit) ev('fit'); if (SWEETISH.includes(f.t)) p.sweets++; if (f.t === 'magic') ev('magic');
   if (scene === 'home' && P.y < 134) P.y = 140;
   run(async a => {
     if (scene === 'home') await a.go(clamp(P.x, 50, 142), 148, 60);
@@ -348,13 +356,14 @@ function gag(id) { ev('gag'); if (!S.gags[id]) { ev('gagkind'); toast(`Новы�
 /* ---------- эволюция ---------- */
 function nextForm() {
   const p = S.pet, w = p.wear, worn = ['hat', 'eyes', 'neck', 'back'].filter(k => w[k]).length + w.make.length;
-  if (p.st === 0) return pick(['bulk', 'pufik']);
-  if (p.st === 1) return p.mist < 2 ? 'myakish' : 'kolyuch';
-  if (p.st === 2) return p.games > 1 ? 'zhuzha' : p.mist < 2 ? 'kotosha' : 'luzhik';
-  if (p.ufo) return 'kosmik';
+  const n = k => (p.act && p.act[k]) || 0;
+  if (p.st === 0) return pick(TREE.baby);
+  if (p.st === 1) return p.sweets > 2 ? 'barash' : n('bath') > 1 ? 'plyuh' : p.mist < 2 ? 'myakish' : 'kolyuch';
+  if (p.st === 2) return n('cook') > 1 ? 'bambusha' : n('town') > 3 ? 'ryzhik' : p.games > 1 ? 'zhuzha' : p.mist < 2 ? 'kotosha' : 'luzhik';
+  if (p.ufo) return 'kosmik'; if (n('craft')) return 'bipbop'; if (n('deco') > 1) return 'tortusha'; if (n('wish') > 2) return 'meduzik'; if (n('fit') > 7) return 'arbuzavr';
   if (worn > 2 && w.make.length) return 'edinorog';
   if (p.tot > 5) return 'prizrak';
-  return { kotosha: p.mist < 2 ? 'zvezdokot' : 'zefirka', zhuzha: p.games > 2 ? 'drakosha' : 'medunya', luzhik: p.sweets > 3 ? 'gribusha' : 'kvakich' }[p.sp] || 'kvakich';
+  return { kotosha: n('pet') > 59 ? 'sovunya' : p.mist < 2 ? 'zvezdokot' : 'zefirka', zhuzha: p.games > 2 ? 'drakosha' : n('toy') > 4 ? 'porhunya' : 'medunya', luzhik: n('bath') > 2 ? 'aksolik' : p.sweets > 3 ? 'gribusha' : 'kvakich', ryzhik: n('battle') > 3 ? 'ognehvost' : 'lunolis', bambusha: n('cook') > 2 ? 'dimsam' : 'oblakun' }[p.sp] || 'kvakich';
 }
 function evolve() {
   const p = S.pet, to = nextForm(), from = p.sp, egg = p.st === 0;
@@ -366,7 +375,7 @@ function evolve() {
     Snd.play('evo'); await a.t(.6, f => { ray.a = f * .85; });
     const seq = 14; for (let i = 0; i < seq; i++) { P.sil = '#ffffff'; P.form = i % 2 || i === seq - 1 ? to : (from || null); P.eggSil = egg && !(i % 2) && i < seq - 1; fx('spark', P.x, P.y - 20, 2, { w: 28, h: 24 }); await a.w(.34 - i * .02); }
     flash = 1; Snd.play('magic'); P.sil = null; P.eggSil = false; P.form = null; P.crack = 0;
-    p.sp = to; p.st = SPEC[to].st; p.gp = 0; p.mist = p.games = p.sweets = 0; p.kg = Math.max(p.kg, p.st * 2); p.hunger = Math.max(p.hunger, 45); p.happy = Math.max(p.happy, 60);
+    p.sp = to; p.st = SPEC[to].st; p.gp = 0; p.mist = p.games = p.sweets = 0; p.act = {}; p.kg = Math.max(p.kg, p.st * 2); p.hunger = Math.max(p.hunger, 45); p.happy = Math.max(p.happy, 60);
     const isNew = !S.seen[to]; S.seen[to] = 1; ev('evo'); if (isNew) ev('form'); if (egg && !p.born0) p.born0 = Date.now();
     a.o({ e: 'star', m: 'big', a: 'up' }); fx('spark', P.x, P.y - 20, 16, { w: 30, h: 30 }); fx('heart', P.x, P.y - 30, 8, { w: 26 });
     await a.hop(3, 12); await a.t(.5, f => { ray.a = .85 * (1 - f); });
@@ -396,12 +405,13 @@ function goTown() {
 const SPOTS = () => [{ k: 'home', x: 55, n: 'Домой' }, ...Object.keys(SHOPS).map(k => ({ k, x: SHOPS[k].x + SHOPS[k].w - 16, n: SHOPS[k].n })), { k: 'fountain', x: 888, n: 'Фонтан желаний' }, { k: 'portal', x: 1050, n: 'Пикси-квест' }];
 function enterShop(k) {
   stopActs(); scene = 'shop'; shopK = k; P.x = 40; P.y = 150; P.busy = true; parts = []; Snd.play('open'); syncUI();
-  Shop.enter(k); say(pick(SHOPS[k].hi), 3.5); openSheet(k === 'arcade' ? 'arcade' : 'shop:' + k);
+  Shop.enter(k); say(k === 'market' ? 'Это карта магазина. В какой отдел идём?' : pick(SHOPS[k].hi), 3.5); openSheet(k === 'arcade' ? 'arcade' : k === 'market' ? 'market' : 'shop:' + k);
 }
 function leaveShop() { if (Shop.lock) return; const s = SHOPS[shopK]; stopActs(); Shop.leave(); sayAt = null; hideSay(); scene = 'town'; P.x = s.x + s.w - 16; P.y = 134; P.busy = true; P.o = {}; Snd.play('close'); trying = null; closeSheet(true); Snd.setSong('town'); syncUI(); }
 
 /* ---------- обновление ---------- */
 function update(dt) {
+  if (S && S.pet) wishTick(dt);
   T += dt;
   for (const w of tweens.slice()) {
     if (w.my !== undefined && w.my !== tok) { tweens.splice(tweens.indexOf(w), 1); w.rej('cancel'); continue; }
@@ -430,7 +440,7 @@ function update(dt) {
   if ((saveT += dt) > 4) { saveT = 0; save(); refresh(); }
 }
 function updHome(dt) {
-  const p = S.pet; updGuest(dt);
+  const p = S.pet; updGuest(dt); bagTick(); 
   if (S.room === 'garden' && Math.random() < dt * 5) {
     if (S.rooms.garden.wall === 'winter') fx('flake', rnd(0, W), -4, 1, { vy: 18, vx: 4, life: 9, sway: 14 });
     const s = S.rooms.garden.items.find(i => FURN[i.id].petals); if (s && Math.random() < .25) fx('petal', s.x + rnd(-20, 20), s.y - 44, 1, { vy: 14, vx: 10, life: 4, sway: 18 });
@@ -573,14 +583,15 @@ function drawTown(c) {
 }
 let draw = function () {
   const c = cx; c.imageSmoothingEnabled = false;
-  if (S && S.pet) {
+  const hi = S && S.pet && isHi(); if (hi) { hx.imageSmoothingEnabled = false; if (scene === 'shop') { Market.drawMap(hx); } else game.draw(hx); }
+  else if (S && S.pet) {
     if (scene === 'home') drawHome(c); else if (scene === 'town') drawTown(c); else if (scene === 'shop') Shop.draw(c); else if (scene === 'game' && game) game.draw(c);
     if (P.glass) P.glass(c);
     if (flash > 0) { c.globalAlpha = Math.min(1, flash); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   } else c.drawImage(roomBg('meadow', '', true, tod()), 0, 0);
   vx.imageSmoothingEnabled = false;
   const k = view.width / W, s = shake > 0 ? Math.round(rnd(-2, 2)) * k : 0;
-  vx.drawImage(buf, s, 0, view.width, view.height);
+  vx.drawImage(hi ? hbuf : buf, s, 0, view.width, view.height);
   placeSay();
 };
 const keys = { x: 0, y: 0 };
