@@ -336,3 +336,10 @@ button,.it,.btn,select{cursor:var(--cur)}
 .lbar{height:12px;margin:4px 0 12px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
 .lbar i{display:block;height:100%;transition:width .3s}
 @media (max-width:560px),(max-height:500px){#hud span,#hud b,#hud div{white-space:nowrap}#tools:has(.snk){gap:4px;flex-wrap:nowrap;padding:0 4px}#tools:has(.snk) .btn{padding:4px 6px;min-width:0;min-height:40px;font-size:13px;line-height:1;white-space:normal}#tools .snk{height:22px;max-width:30px;object-fit:contain}}
+/* карточка мини-гольфа */
+.gcard{display:grid;gap:6px;margin-bottom:12px}
+.gcard div{display:grid;grid-template-columns:26px 20px 1fr auto;align-items:center;gap:8px;padding:6px 10px;background:#fff;box-shadow:0 0 0 2px var(--ink);font-size:18px}
+.gcard .on{background:#fff1b8}
+.gcard i{width:24px;height:18px;box-shadow:0 0 0 2px var(--ink)}
+.gcard em{font-style:normal}
+@media (max-width:560px),(max-height:500px){body:has(#exit:not([hidden])) #toast{top:94px}}

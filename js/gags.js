@@ -127,6 +127,7 @@ const TOY = {
   rocket: { n: 'Ракета-салют', d: 'Держите шляпы', pr: 90, g: 'rocket', ic: () => ROCKET, async run(a) { const r = a.prop(pic(ROCKET, P.y + 1, P.x + 18, P.y)); a.o({ e: 'star', m: 'cat', a: 'wave' }); a.say('Три… два… полтора…', 1.5); await a.t(1.4, () => { if (Math.random() < .4) fx('fire', r.x, r.z, 1, { vy: 10, life: .3, w: 2 }); }); a.o({ e: 'wow', m: 'big', a: 'up' }); Snd.play('fall'); const y0 = P.y; await a.t(.9, f => { r.z = y0 - 130 * f * f; P.oy = -110 * f * f; fx('fire', r.x, r.z + 2, 1, { vy: 30, life: .4, w: 2 }); }); P.hide = true; a.rm(r); for (let i = 0; i < 5; i++) { flash = .25; shake = .15; Snd.play('boom'); const x = ri(30, 160), y = ri(24, 70); for (let j = 0; j < 22; j++) { const t = j / 22 * 6.283; parts.push({ k: ['spark', 'star', 'heart', 'mini'][i % 4], x, y, vx: Math.cos(t) * 52, vy: Math.sin(t) * 52, g: 30, life: 1, t: 0, sway: 0 }); } await a.w(.42); } P.hide = false; await a.t(1.6, f => { P.oy = -120 * (1 - f); P.ox = Math.sin(f * 9) * 12; }); P.oy = P.ox = 0; a.o({ e: 'dizzy', m: 'tongue', red: 1 }); fxh('smoke', 5); a.say('С праздником. Пшшш.'); await a.w(1.6); } }
 };
 function playToy(id) {
+  if (TOY[id].bl) return Bal && Bal.k === TOY[id].bl ? (ballAway(), Snd.play('close'), refresh()) : ballOut(TOY[id].bl);
   if (S.pet.st === 0) return toast('Сначала дождитесь, пока вылупится');
   if (S.pet.sleep) return toast('Тсс, питомец спит');
   if (S.pet.energy < 8) return toast('Сил нет совсем. Пора спать');

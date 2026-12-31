@@ -11,7 +11,7 @@ function layout() {
 const posOf = e => { const r = view.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
 let ptr = null, mouse = [-50, -50];
 const onPet = (x, y, m = 4) => S.pet && !P.hide && Math.abs(x - P.x) < 17 * Math.max(1, P.giant) + m && y > P.y - P.z + Math.min(0, P.oy) - (S.pet.st ? petH() : 32) * P.giant - m && y < P.y - P.z + P.oy + m;
-const itemAt = (x, y, all) => { const R = S.rooms[S.room], ord = { rug: 0, wall: 1, floor: 2, small: 3 }; return R.items.slice().sort((a, b) => ord[FURN[b.id].c] - ord[FURN[a.id].c] || b.y - a.y).find(i => { if (!all && FURN[i.id].c === 'rug') return false; const r = itemRect(i); return x >= r.x - 1 && x <= r.x + r.w + 1 && y >= r.y - 1 && y <= r.y + r.h + 1; }); };
+const itemAt = (x, y, all) => { const R = S.rooms[S.room], ord = { rug: 0, wall: 1, floor: 2, small: 3 }; return R.items.slice().sort((a, b) => ord[FURN[b.id].c] - ord[FURN[a.id].c] || b.y - a.y).find(i => { if (i.hide || !all && FURN[i.id].c === 'rug') return false; const r = itemRect(i); return x >= r.x - 1 && x <= r.x + r.w + 1 && y >= r.y - 1 && y <= r.y + r.h + 1; }); };
 function touchItem(it) {
   const o = FURN[it.id]; it.wob = T;
   if (o.live) return liveTouch(it);
@@ -35,6 +35,7 @@ view.addEventListener('pointerdown', e => {
   if (bagP && !bagP.op && Math.abs(x - bagP.x) < 22 && y > bagP.y - 58 && y < bagP.y + 4) return openBag();
   if (gift && gift.z <= 0 && Math.abs(x - gift.x) < 16 && y > 120 && y < 154) return openGift();
   const pp = S.poops.find(p => p.r === S.room && Math.abs(p.x - x) < 11 && y > p.y - 17 && y < p.y + 4); if (pp) return cleanPoop(pp);
+  if (ballDown(x, y)) { ptr.ball = 1; return; }
   if (onPet(x, y)) { ptr.pet = 1; return; }
   if (guest && Math.abs(x - guest.x) < 17 && y < guest.y + 3 && y > guest.y - 50) return tapGuest();
   ptr.tap = 1;
@@ -45,6 +46,7 @@ view.addEventListener('pointermove', e => {
   if (scene === 'shop') { if (Shop.k === 'market') Market.move(x, y); return; }
   if (scene === 'home' && bath && !bath.done) { if (onPet(x, y, 10)) { const d = Math.hypot(x - px, y - py); if (d > .6 && d < 60) { addFoam(x + rnd(-4, 4), y + rnd(-4, 4), Math.min(2.4, d * .16)); if (Math.random() < .25) { Snd.play('rub'); fx('bubs', x, y, 1, { vy: -14 }); } } } return; }
   if (!ptr) { if (scene === 'home') view.style.cursor = bath ? 'none' : edit ? 'move' : onPet(x, y) ? 'grab' : itemAt(x, y) ? 'pointer' : 'default'; return; }
+  if (ptr.ball) return ballMove(x, y);
   const d = Math.hypot(x - ptr.x, y - ptr.y); ptr.mv += d; ptr.x = x; ptr.y = y;
   if (edit && ptr.it) { const it = ptr.it, o = FURN[it.id], c = o.c; ptr.moved = ptr.mv > 3; if (!ptr.moved) return; it.x = Math.round(clamp(x + ptr.dx, 6, W - 6)); const ny = y + ptr.dy; it.y = Math.round(c === 'wall' ? clamp(ny, o.h + 6, FY + 6) : c === 'floor' ? clamp(ny, FY + 4, H - 1) : c === 'rug' ? clamp(ny, FY + 14, H - 1) : clamp(ny, 46, H - 1)); return; }
   if (P.grab) { P.x = clamp(x, 14, W - 14); P.z = clamp(P.y - y - 8, 0, 130); return; }
@@ -53,7 +55,7 @@ view.addEventListener('pointermove', e => {
 const endPtr = e => {
   Town.held = null;
   if (scene === 'game' && game && game.multi) { ptr = null; return game.up(e.pointerId); }
-  if (!ptr) return; const p = ptr; ptr = null; if (scene === 'game') return game && !game.ended && game.up(); if (scene === 'shop' && Shop.k === 'market') return Market.up();
+  if (!ptr) return; const p = ptr; ptr = null; if (scene === 'game') return game && !game.ended && game.up(); if (scene === 'shop' && Shop.k === 'market') return Market.up(); if (p.ball) return ballUp();
   if (P.grab) return dropPet(); if (edit) { if (p.moved) { ev('move'); p.it.wob = T; Snd.play('place'); save(); } return; } if (scene !== 'home') return;
   if (p.pet && !p.str && p.mv < 10) return poke();
   if (p.tap && p.mv < 10 && !P.lock) { const it = itemAt(p.x, p.y); if (it) return touchItem(it); if (p.y > FY + 6 && !S.pet.sleep && S.pet.st > 0 && !bath) { stopActs(); P.speed = 60; P.tx = clamp(p.x, 14, W - 14); P.ty = clamp(p.y, 126, 164); P.idle = 4; fx('dust', p.x, p.y, 2, { vy: -4, life: .4 }); } }

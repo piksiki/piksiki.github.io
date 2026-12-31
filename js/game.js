@@ -156,14 +156,14 @@ const QUESTS = [
   { k: 'friend', n: 2, r: 50, t: 'Поздороваться с 2 прохожими в парке' }, { k: 'cook', n: 1, r: 60, t: 'Приготовить блюдо по книге рецептов' }, { k: 'paint', n: 1, r: 45, t: 'Перекрасить любой предмет' },
   { k: 'craft', n: 1, r: 80, t: 'Собрать мебель в мастерской' }, { k: 'battle', n: 2, r: 70, t: 'Очистить 2 комнаты в пикси-квесте' },
   { k: 'throw', n: 2, r: 40, t: 'Поднять питомца и уронить на пол 2 раза' },
-  { k: 'bouq', n: 1, r: 60, t: 'Собрать букет в «Лепестке»' }, { k: 'zoo', n: 2, r: 50, t: 'Покормить маленьких соседей 2 раза', ok: () => S.live.some(l => l.t !== 'plant') }, { k: 'water', n: 2, r: 40, t: 'Полить растения 2 раза', ok: () => S.live.filter(l => l.t === 'plant').length > 1 }
+  { k: 'ball', n: 12, r: 45, t: 'Поиграть в мяч: 12 касаний' }, { k: 'bouq', n: 1, r: 60, t: 'Собрать букет в «Лепестке»' }, { k: 'zoo', n: 2, r: 50, t: 'Покормить маленьких соседей 2 раза', ok: () => S.live.some(l => l.t !== 'plant') }, { k: 'water', n: 2, r: 40, t: 'Полить растения 2 раза', ok: () => S.live.filter(l => l.t === 'plant').length > 1 }
 ];
 const ACH = [
   ['feed', 25, 'Личный повар', 'Накормить 25 раз', 100], ['pet', 200, 'Заглаженный', 'Погладить 200 раз', 120], ['game', 15, 'Киберспортсмен', 'Сыграть 15 раз', 150],
   ['gagkind', 10, 'Любитель цирка', 'Открыть 10 разных приколов', 200], ['form', 8, 'Биолог', 'Открыть 8 форм питомцев', 250], ['form', 20, 'Профессор пиксиков', 'Открыть 20 форм питомцев', 600], ['furn', 15, 'Хомяк-дизайнер', 'Купить 15 предметов для дома', 200],
   ['wearbuy', 10, 'Икона стиля', 'Купить 10 вещей или красок', 200], ['poop', 20, 'Говорящий с кучками', 'Убрать 20 кучек', 100], ['evo', 4, 'Дедушка Дарвин', 'Пройти 4 эволюции', 150],
   ['throw', 20, 'Космическая программа', 'Уронить питомца 20 раз (он не против)', 80], ['spent', 3000, 'Кошелёк худеет', 'Потратить 3000 монет', 200], ['cook', 10, 'Шеф-повар', 'Приготовить 10 блюд', 200], ['stick', 25, 'Липкие пальцы', 'Собрать 25 разных наклеек', 250], ['boss', 3, 'Гроза Большого Аппетита', 'Победить 3 боссов пикси-квеста', 400],
-  ['bouq', 5, 'Повелитель пионов', 'Собрать 5 букетов', 150], ['water', 15, 'Зелёная лапка', 'Полить растения 15 раз', 150], ['zoo', 15, 'Лучший сосед', 'Покормить маленьких соседей 15 раз', 200],
+  ['ball', 100, 'Вечный двигатель', 'Набрать 100 касаний мяча', 150], ['bouq', 5, 'Повелитель пионов', 'Собрать 5 букетов', 150], ['water', 15, 'Зелёная лапка', 'Полить растения 15 раз', 150], ['zoo', 15, 'Лучший сосед', 'Покормить маленьких соседей 15 раз', 200],
   ['gen', 3, 'Династия', 'Вырастить 3 поколения', 300]
 ];
 function ev(k, n = 1) {
@@ -438,6 +438,7 @@ function update(dt) {
     if (d <= st) { P.x = P.tx; P.y = P.ty; P.tx = P.ty = null; } else { P.x += ddx / d * st; P.y += ddy / d * st; P.walk = true; P.k = Math.sign(Math.round(ddx)); }
   } else if (!P.busy) P.k = 0;
   if (P.falling) { P.vz += 420 * dt; P.z -= P.vz * dt; if (P.z <= 0) landPet(); }
+  if (Bal && scene !== 'home') ballAway();
   if (scene === 'game') game && game.update(dt);
   else if (scene === 'town') Town.update(dt);
   else if (scene === 'home') updHome(dt);
@@ -446,13 +447,13 @@ function update(dt) {
   if ((saveT += dt) > 4) { saveT = 0; liveTick(); save(); refresh(); }
 }
 function updHome(dt) {
-  const p = S.pet; updGuest(dt); bagTick(); 
+  const p = S.pet; updGuest(dt); bagTick(); const play = ballTick(dt);
   if (S.room === 'garden' && Math.random() < dt * 5) {
     if (S.rooms.garden.wall === 'winter') fx('flake', rnd(0, W), -4, 1, { vy: 18, vx: 4, life: 9, sway: 14 });
     const s = S.rooms.garden.items.find(i => FURN[i.id].petals); if (s && Math.random() < .25) fx('petal', s.x + rnd(-20, 20), s.y - 44, 1, { vy: 14, vx: 10, life: 4, sway: 18 });
   }
-  if (keys.x || keys.y) { if (!P.busy && p.st > 0 && !edit) { P.tx = null; const sp = P.turbo ? 110 : 52; P.x = clamp(P.x + keys.x * sp * dt, 14, W - 14); P.y = clamp(P.y + keys.y * sp * .7 * dt, 124, 164); P.walk = true; P.k = keys.x; P.idle = 3; } return; }
-  if (P.busy || p.st === 0 || edit) return;
+  if ((keys.x || keys.y) && !(Bal && Bal.carry)) { if (!P.busy && p.st > 0 && !edit) { P.tx = null; const sp = P.turbo ? 110 : 52; P.x = clamp(P.x + keys.x * sp * dt, 14, W - 14); P.y = clamp(P.y + keys.y * sp * .7 * dt, 124, 164); P.walk = true; P.k = keys.x; P.idle = 3; } return; }
+  if (play || P.busy || p.st === 0 || edit) return;
   P.gagT -= dt; P.idle -= dt;
   if (P.gagT < 0 && $('#modal').hidden && p.st > 0) { P.gagT = rnd(20, 38); if (!p.sick && p.hunger > 15) return randomGag(); }
   if (P.idle < 0 && P.tx === null) {
@@ -531,13 +532,14 @@ function drawHome(c) {
   of('wall').forEach(i => drawItem(c, i)); of('rug').sort((a, b) => a.y - b.y).forEach(i => drawItem(c, i));
   if (R.items.some(i => FURN[i.id].disco) && P.dance) discoLights(c);
   const z = [];
-  R.items.forEach(i => { const t = FURN[i.id].c; if (t === 'floor' || t === 'small') z.push([sortKey(i, R.items), () => drawItem(c, i)]); });
+  R.items.forEach(i => { const t = FURN[i.id].c; if (!i.hide && (t === 'floor' || t === 'small')) z.push([sortKey(i, R.items), () => drawItem(c, i)]); });
   S.poops.filter(p => p.r === S.room).forEach(p => z.push([p.y, () => { shadow(c, p.x, p.y, 7); c.drawImage(POOP, p.x - 9, p.y - 15 + (Math.floor(T * 2 + p.x) % 2)); if (Math.random() < .01) fx('stink', p.x, p.y - 14, 1, { vy: -10, vx: 3, life: 1.4 }); }]));
   const py = P.inBed ? P.inBed.y - .1 : P.inTub ? P.inTub.y - .1 : P.y + (P.zadd || 0);
   z.push([py, () => {
     if (P.inBed) { const b = P.inBed, r = itemRect(b); drawItem(c, b); const s = P.oy; P.oy = -8; c.save(); c.beginPath(); c.rect(r.x - 6, 0, r.w + 12, r.y + 27); c.clip(); drawPetAt(c); c.restore(); P.oy = s; const sp = furnSprite(b.id), q = b.f ? 7 : 20; c.save(); if (b.f) { c.translate(r.x + r.w, r.y); c.scale(-1, 1); c.drawImage(sp, 20, 11, 34, 18, 20, 11, 34, 18); } else c.drawImage(sp, 20, 11, 34, 18, r.x + 20, r.y + 11, 34, 18); c.restore(); }
     else drawPetAt(c);
   }]);
+  if (Bal) z.push([Bal.held || Bal.carry ? 999 : Bal.y, () => ballDraw(c)]);
   if (guest) z.push([guest.y, () => drawGuest(c)]);
   props.forEach(p => z.push([p.y, () => p.draw(c)]));
   z.sort((a, b) => a[0] - b[0]);
