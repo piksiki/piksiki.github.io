@@ -61,7 +61,25 @@ function tidyLive(d, o, cnt, has, arr) {
 }
 function load(id) { try { return tidy(JSON.parse(ls.get(SKEY(id)))); } catch (e) { return null; } }
 let noSave = false;
-function save() { if (!S || !S.pet || noSave || !Prof.cur) return; S.t = Date.now(); const ok = ls.set(SKEY(Prof.cur), JSON.stringify(S)); if (!ok && !save.warned) { save.warned = 1; toast('Браузер не даёт сохранить игру: мало места или приватное окно'); } return ok; }
+let savedAt = 0, saveBad = false, noteT = 0;
+/* q: тихо, без дискеты на экране (сохранение по таймеру и при закрытии) */
+function save(q) {
+  if (!S || !S.pet || noSave || !Prof.cur) return; S.t = Date.now(); const ok = ls.set(SKEY(Prof.cur), JSON.stringify(S));
+  if (ok) savedAt = S.t; if (ok === saveBad || !q && Date.now() - noteT > 12000) saveNote(ok); saveBad = !ok;
+  if (!ok && !save.warned) { save.warned = 1; toast('Браузер не даёт сохранить игру: мало места или приватное окно'); } return ok;
+}
+function saveNote(ok) {
+  let e = $('#saved'); if (!e) { e = document.createElement('div'); e.id = 'saved'; $('#screen').append(e); } noteT = Date.now(); clearTimeout(saveNote.t);
+  e.className = ok ? '' : 'bad'; e.innerHTML = `<img src="${uiIcon('disk')}" alt="">${ok ? 'Сохранено' : 'Не сохраняется'}`; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; if (ok) saveNote.t = setTimeout(() => { e.hidden = true; }, 1900);
+}
+/* просим браузер не чистить сохранения. Firefox показал бы вопрос, его не трогаем */
+function keepSave() { try { if (navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persist().catch(() => {}); } catch (e) { /* не умеет */ } }
+/* игра открыта в двух вкладках: играет последняя, другая ждёт и ничего не затирает */
+addEventListener('storage', e => {
+  if (e.key === PKEY && e.newValue) { try { const p = JSON.parse(e.newValue); if (Array.isArray(p.list)) Prof.list = p.list.filter(i => /^\w{1,12}$/.test(i)); } catch (x) { /* не наш формат */ } }
+  if (!S || noSave || !Prof.cur || e.key !== SKEY(Prof.cur)) return; noSave = true; Snd.mode = 0;
+  modal(`<h2>Питомец в другой вкладке</h2><p>${esc(S.pet.name)} сейчас играет там, прогресс цел. Можно позвать его сюда.</p>`, [['Играть здесь', () => { location.reload(); return false; }, 'pink']]);
+});
 const enc = o => { const b = new TextEncoder().encode(JSON.stringify(o)); let s = ''; for (const c of b) s += String.fromCharCode(c); return 'PIXIES1.' + btoa(s); };
 const dec = t => { const m = /PIXIES1\.([A-Za-z0-9+/=]+)/.exec(t.replace(/\s+/g, '')); if (!m) return null; try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)))); } catch (e) { return null; } };
 
@@ -444,7 +462,7 @@ function update(dt) {
   else if (scene === 'home') updHome(dt);
   else if (scene === 'shop') Shop.update(dt);
   if (S.pet.st < 4 && S.pet.gp >= NEED[S.pet.st] && scene === 'home' && !P.busy && !edit && !S.pet.sleep && $('#modal').hidden) evolve();
-  if ((saveT += dt) > 4) { saveT = 0; liveTick(); save(); refresh(); }
+  if ((saveT += dt) > 4) { saveT = 0; liveTick(); save(1); refresh(); }
 }
 function updHome(dt) {
   const p = S.pet; updGuest(dt); bagTick(); const play = ballTick(dt);

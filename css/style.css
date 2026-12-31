@@ -343,3 +343,11 @@ button,.it,.btn,select{cursor:var(--cur)}
 .gcard i{width:24px;height:18px;box-shadow:0 0 0 2px var(--ink)}
 .gcard em{font-style:normal}
 @media (max-width:560px),(max-height:500px){body:has(#exit:not([hidden])) #toast{top:94px}}
+/* дискета «Сохранено» */
+#saved{position:absolute;left:6px;top:6px;z-index:3;display:flex;align-items:center;gap:6px;padding:3px 10px 4px 6px;font-size:17px;line-height:1;color:var(--ink);pointer-events:none;border:1px solid transparent;border-image:var(--s-white) 10 fill/16px;animation:svin 1.9s steps(12) both}
+#saved[hidden],#hud:not([hidden])~#saved:not(.bad){display:none}#saved img{width:22px}#saved.bad{animation:none;color:#c0304c;top:auto;bottom:6px}
+@keyframes svin{0%{opacity:0;transform:translateY(-10px)}12%,80%{opacity:1;transform:none}100%{opacity:0}}
+.row.svd.bad b{color:#c0304c}
+@media (max-width:480px),(max-height:520px){#saved{font-size:0;gap:0;padding:3px 6px}#saved.bad{font-size:15px;gap:5px}}
+@media (prefers-reduced-motion:reduce){#saved{animation:none}}
+.row.pl{flex-wrap:wrap}.row.pl .t{min-width:150px}

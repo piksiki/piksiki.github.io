@@ -81,16 +81,20 @@ const draw0 = draw;
 draw = function () { const c = cx; draw0(); let s = null; if (scene === 'home' && S) { if (bath && !bath.done) s = SPONGE; else if (P.stroking && ptr) s = HAND; } if (s) { const z = view.width / W; vx.drawImage(s, Math.round(mouse[0] - s.width / 2) * z, Math.round(mouse[1] - s.height / 2) * z, s.width * z, s.height * z); if (bath) { const f = Math.min(1, bath.f / 100); vx.fillStyle = INK; vx.fillRect(56 * z, 36 * z, 80 * z, 9 * z); vx.fillStyle = '#fff'; vx.fillRect(57 * z, 37 * z, 78 * z, 7 * z); vx.fillStyle = '#6cc4ff'; vx.fillRect(57 * z, 37 * z, Math.round(78 * f) * z, 7 * z); } }
   const l = $('#labels'); if (l && !l.hidden) { const k = view.clientWidth / W, L = labelList(); [...l.children].forEach((b, i) => { const s = L[i]; if (!s) return; const x = s.x * k; b.style.left = x + 'px'; b.style.top = s.y * k + 'px'; b.style.visibility = x < 26 || x > view.clientWidth - 26 || s.y < 6 || s.y > H - 10 || iris ? 'hidden' : ''; }); }
 };
+/* сохранение можно просто бросить мышкой на игру */
+addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; e.preventDefault(); if (!noSave) readSave(f).then(m => { if (m) toast(m); }); });
+
 /* ---------- старт ---------- */
 function begin() {
   parts = []; props = []; friends = []; guest = null; gift = null; bagP = null; bath = null; scene = 'home'; edit = null; sheet = null; trying = null; Object.assign(P, { x: 96, y: 148, z: 0, form: null, sil: null, gagT: 14, fxT: 0, giant: 1, turbo: 0, rain: 0, grab: false, falling: false, stroking: false }); document.body.classList.remove('open'); S.guest = null;
-  fillQuests(); Snd.mode = S.sound; const h = offline(); resetPose(); P.busy = P.lock = false; refresh(); syncUI(); renderSheet(true); layout(); save();
+  fillQuests(); Snd.mode = S.sound; const h = offline(); resetPose(); P.busy = P.lock = false; refresh(); syncUI(); renderSheet(true); layout(); save(); keepSave();
   if (S.pet.sleep) { if (S.pet.energy >= 100) wake(true); else sleepNow(); } else Snd.setSong('home'); if (h > .5 && S.pet.st) setTimeout(() => say(h > 8 ? 'Ты вернулся!!! Я считал пылинки!' : 'О! Я скучал!', 3), 600); if (S.pet.st) setTimeout(dropGift, 2500);
 }
 function boot(id) { noSave = true; stopActs(); if (game) endGame('home'); const d = load(id); noSave = false; if (!d) { if (S) regMine(S); return toast('Это сохранение не открылось'); } S = d; Prof.cur = id; if (!Prof.list.includes(id)) Prof.list.push(id); saveProf(); hideModal(); begin(); }
 buildUI(); logos(); layout(); addEventListener('resize', layout); if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 if (Prof.cur && ls.get(SKEY(Prof.cur))) boot(Prof.cur); if (!S) { const o = Prof.list.find(i => load0(i)); if (o) boot(o); } if (!S) startScreen();
-addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
+addEventListener('visibilitychange', () => { if (document.hidden) save(1); }); addEventListener('pagehide', () => save(1));
 let last = performance.now(), acc = 0;
 function frame(n) { requestAnimationFrame(frame); acc = Math.min(.1, (n - last) / 1000); last = n; if (banT > 0) { banT -= acc; if (banT <= 0) $('#ban').hidden = true; } update(acc); draw(); Snd.tick(); }
 requestAnimationFrame(frame);
