@@ -14,7 +14,9 @@ const onPet = (x, y, m = 4) => S.pet && !P.hide && Math.abs(x - P.x) < 17 * Math
 const itemAt = (x, y, all) => { const R = S.rooms[S.room], ord = { rug: 0, wall: 1, floor: 2, small: 3 }; return R.items.slice().sort((a, b) => ord[FURN[b.id].c] - ord[FURN[a.id].c] || b.y - a.y).find(i => { if (!all && FURN[i.id].c === 'rug') return false; const r = itemRect(i); return x >= r.x - 1 && x <= r.x + r.w + 1 && y >= r.y - 1 && y <= r.y + r.h + 1; }); };
 function touchItem(it) {
   const o = FURN[it.id]; it.wob = T;
+  if (o.live) return liveTouch(it);
   if (o.art) { Snd.play('tap'); return artView(o.art); }
+  if (o.bouq) { fx('petal', it.x, it.y - o.h * .7, 9, { vy: 12, vx: 14, life: 2, sway: 14, w: o.w / 3 }); Snd.play('magic'); if (S.pet.st && !P.busy) say(pick(['Пахнет праздником!', 'Это мне? Мне!', 'Нюх-нюх. Апчхи!']), 2); return; }
   if (o.glow) { it.off = it.off ? 0 : 1; Snd.tone(it.off ? 420 : 760, .05, 'square', .14); if (!it.off) fx('spark', it.x, it.y - o.h + 8, 4); ev('lamp'); save(); if (!o.use) return; }
   if (o.use && !S.pet.sleep) return useItem(it);
   if (it.id === 'clock') { say(`Сейчас ${new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })}`, 2); Snd.play('call'); }

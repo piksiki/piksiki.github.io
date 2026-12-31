@@ -143,7 +143,7 @@ const FURN = {
 const FUCAT = { floor: 'Мебель', wall: 'На стену', small: 'Мелочи', rug: 'Коврики' };
 const _furn = {};
 function furnSprite(id, f = 0, col) {
-  const o = FURN[id], n = f % (o.fr || 1), k = id + n, b = _furn[k] || (_furn[k] = o.cv || make(o.w, o.h, g => o.d(g, n)));
+  if (FURN[id].live) return liveCv(FURN[id].live); const o = FURN[id], n = f % (o.fr || 1), k = id + n, b = _furn[k] || (_furn[k] = o.cv || make(o.w, o.h, g => o.d(g, n)));
   return col ? _furn[k + col] || (_furn[k + col] = repaint(b, col)) : b;
 }
 /* перекраска: меняем оттенок цветных пикселей, контур, белое и серое не трогаем */

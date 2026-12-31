@@ -46,7 +46,7 @@ function shopInterior(k) {
 }
 const Shop = {
   k: null, cart: [], fly: [], lock: false, bump: 0, door: 0,
-  enter(k) { this.k = k; this.lock = false; if (k === 'market') return Market.enter(); this.cart = []; this.fly = []; this.lock = false; this.door = 0; this.truck = null; this.curt = 0; P.x = k === 'furn' ? 20 : 96; P.y = k === 'boutique' || k === 'salon' ? 156 : 158; if (k === 'arcade') P.x = 30; sayAt = this.keeper(true); P.k = 0; },
+  enter(k) { this.k = k; this.lock = false; if (k === 'market') return Market.enter(); this.cart = []; this.fly = []; this.lock = false; this.door = 0; this.truck = null; this.curt = 0; P.x = k === 'furn' ? 20 : 96; P.y = k === 'boutique' || k === 'salon' ? 156 : 158; if (k === 'arcade') P.x = 30; if (k === 'zoo' || k === 'flora') P.x = 44; sayAt = this.keeper(true); P.k = 0; },
   leave() { if (this.k === 'market') Market.leave(); this.k = null; this.cart = []; this.fly = []; },
   keeper(top) { return top ? [96, 54] : [96, this.k === 'furn' ? 96 : 112]; },
   sprite(e) { if (e.t === 'furn') return furnSprite(e.id); return _roll[e.t + e.id] || (_roll[e.t + e.id] = ROLL(e.t === 'floor' ? '#d99a5c' : pick(['#ff9ec7', '#8fd8ff', '#cdb4f4', '#a8ecd0']))); },
@@ -111,7 +111,7 @@ const Shop = {
       drawPetAt(c);
     } else {
       if (this.k !== 'arcade') { c.fillStyle = '#fff8ec'; c.globalAlpha = .5; c.beginPath(); c.ellipse(P.x, P.y, 30, 7, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
-      drawPetAt(c);
+      if (this.k === 'zoo' || this.k === 'flora') shopPreview(c, this.k); drawPetAt(c);
       if (this.curt > 0) { const w = Math.round(34 * this.curt); [[-1, P.x - 34], [1, P.x + 34 - w]].forEach(([d, x]) => { c.fillStyle = '#d42868'; c.fillRect(Math.round(x), 96, w, 66); c.fillStyle = '#ff7eb0'; for (let i = 0; i < w; i += 6) c.fillRect(Math.round(x) + i, 96, 3, 66); }); c.fillStyle = '#ffd23f'; c.fillRect(P.x - 36, 93, 72, 4); }
     }
     [30, 96, 162].forEach(x => lampGlow(c, x, 34, 34, .06)); lights(c, 9, 0, W, 5); if (Math.random() < .006) fx('z', this.k === 'furn' ? 98 : 107, this.k === 'furn' ? 62 : 78, 1, { vy: -10, vx: 3, life: 1.6 });

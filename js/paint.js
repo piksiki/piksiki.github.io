@@ -79,7 +79,7 @@ function artFlush(a) {
 const artTile = (x, cv, y0, h) => { for (let y = 0; y < h; y += cv.height) for (let i = 0; i < W; i += cv.width) x.drawImage(cv, i, y0 + y); };
 function tidyArt(l) { const seen = new Set(); return (Array.isArray(l) ? l : []).slice(0, ARTMAX).map(a => { if (!isObj(a) || !/^a\d{1,3}$/.test(a.id) || seen.has(a.id) || !Object.prototype.hasOwnProperty.call(ARTK, a.k)) return null; const s = Object.values(ARTK[a.k][1]).find(q => q[1] === a.w && q[2] === a.h); if (!s || typeof a.d !== 'string' || a.d.length > 220000 || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a.d)) return null; seen.add(a.id); return { id: a.id, k: a.k, w: a.w, h: a.h, n: String(a.n || 'Мой рисунок').slice(0, 24), fr: Object.prototype.hasOwnProperty.call(FRAMES, a.fr) ? a.fr : 'wood', d: a.d }; }).filter(Boolean); }
 /* вернуть своё (мебель и рисунки) в каталоги, например после чужого сохранения */
-function regMine(s) { [FURN, WALLS, FLOORS].forEach(m => { for (const k in m) if (m[k].custom) delete m[k]; }); s.crafts.forEach(regCraft); s.art.forEach(a => regArt(a)); }
+function regMine(s) { [FURN, WALLS, FLOORS].forEach(m => { for (const k in m) if (m[k].custom) delete m[k]; }); s.crafts.forEach(regCraft); s.art.forEach(a => regArt(a)); s.live.forEach(regLive); s.bouq.forEach(regBouq); }
 const artUsed = id => ROOMS.some(r => S.rooms[r].wall === id || S.rooms[r].floor === id || S.rooms[r].items.some(i => i.id === id));
 function artView(a) { modal(`<h2>${esc(a.n)}</h2><div class="big"><img class="artbig" src="${src(ARTCV[a.id])}" alt=""></div>`, [['Дорисовать', () => Studio.open(a.k, a), 'pink'], ['Закрыть', () => {}, 'white']]); }
 

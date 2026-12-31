@@ -52,7 +52,7 @@ const worldNow = () => scene === 'town' ? Town : scene === 'shop' && Shop.k === 
 const BLD = {
   home: { x: 5, y: 14, w: 112, h: 116, d: 3, wall: '#fff4e0', roof: '#ff8fb4', type: 'gable' },
   market: { x: 16, y: 14, w: 176, h: 122, d: 5, type: 'hip' }, furn: { x: 29, y: 14, w: 144, h: 116, d: 4, type: 'hip' }, boutique: { x: 43, y: 14, w: 128, h: 120, d: 3, type: 'gable' },
-  salon: { x: 4, y: 29, w: 128, h: 114, d: 3, type: 'hip' }, arcade: { x: 43, y: 29, w: 144, h: 118, d: 4, type: 'flat' }, work: { x: 4, y: 43, w: 128, h: 116, d: 3, type: 'hip' },
+  salon: { x: 4, y: 29, w: 128, h: 114, d: 3, type: 'hip' }, flora: { x: 57, y: 14, w: 144, h: 120, d: 4, type: 'gable' }, zoo: { x: 57, y: 29, w: 144, h: 116, d: 4, type: 'hip' }, arcade: { x: 43, y: 29, w: 144, h: 118, d: 4, type: 'flat' }, work: { x: 4, y: 43, w: 128, h: 116, d: 3, type: 'hip' },
   gosha: { x: 17, y: 43, w: 96, h: 100, d: 2, wall: '#e4f6c8', roof: '#6cc46a', type: 'gable', res: 1, n: 'Дом Гоши' }, luna: { x: 33, y: 43, w: 96, h: 100, d: 2, wall: '#e0e4ff', roof: '#8a7cf0', type: 'hip', res: 1, n: 'Дом Луны' }
 };
 const doorX = k => (BLD[k].x + BLD[k].d + 1) * TL, doorY = k => BLD[k].y * TL + 11;
@@ -77,7 +77,7 @@ function houseSprite(k, winter) {
   });
   const x = cv.getContext('2d');
   if (shop) {
-    const show = { market: ['apple', 'croissant', 'icecream', 'burger', 'cake', 'milk'].map(goodSprite), furn: ['cactus', 'teddy', 'duck', 'lampS', 'flowers'].map(i => furnSprite(i)), boutique: ['crown', 'cap', 'bow'].map(wearIcon), salon: ['rose', 'mint', 'rainbow'].map(dyeIcon), arcade: ['ball', 'duck', 'teddy'].map(i => furnSprite(i)), work: ['gnome', 'ball', 'lampS'].map(i => furnSprite(i)) }[k];
+    const show = { market: ['apple', 'croissant', 'icecream', 'burger', 'cake', 'milk'].map(goodSprite), furn: ['cactus', 'teddy', 'duck', 'lampS', 'flowers'].map(i => furnSprite(i)), boutique: ['crown', 'cap', 'bow'].map(wearIcon), salon: ['rose', 'mint', 'rainbow'].map(dyeIcon), arcade: ['ball', 'duck', 'teddy'].map(i => furnSprite(i)), work: ['gnome', 'ball', 'lampS'].map(i => furnSprite(i)), flora: ['peony', 'sun', 'tulip', 'hyd', 'lily', 'rose'].map(i => floSpr(i)), zoo: [birdSpr('volna', crit({ t: 'bird', k: 'volna', seed: 3 }, 0)), mouseSpr('snow', crit({ t: 'mouse', k: 'snow', seed: 3 }, 0), 'sit'), birdSpr('kanar', crit({ t: 'bird', k: 'kanar', seed: 3 }, 0)), mouseSpr('caram', crit({ t: 'mouse', k: 'caram', seed: 3 }, 0), 'sit')] }[k];
     let n = 0; [[16, dx - 23], [dx + 24, w - 15]].forEach(([a, e]) => { while (n < show.length) { const i = show[n], hh = Math.min(19, i.height), ww = Math.round(i.width * hh / i.height); if (a + ww > e) break; x.drawImage(i, a, h - 11 - hh, ww, hh); a += ww + 3; n++; } n = Math.max(n, 2); });
   }
   return cv;
@@ -98,17 +98,17 @@ const _bfnt = {}, bigFountain = f => _bfnt[f] || (_bfnt[f] = make(96, 78, g => {
 }));
 
 const _gl = {}, glowCv = r => _gl[r] || (_gl[r] = (() => { const o = newCanvas(r * 2, r * 2), c = o.getContext('2d'); c.globalAlpha = .06; c.fillStyle = '#ff9a3a'; [.98, .82, .64, .46, .28].forEach(k => pix(c, r, r, r * k)); return o; })());
-const Town = new World(56, 52);
+const Town = new World(72, 52);
 Object.assign(Town, {
   me: () => P, last: null, held: null, finds: 0, findT: 0,
   build() {
     if (this.mat) return; const { w, h } = this, M = this.mat = new Uint8Array(w * h), f = (x, y, a, b, v) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) M[j * w + i] = v; }, win = isWinter();
     /* 1 дорожка, 2 площадь, 3 песок, 4 вода, 5 доски */
-    f(4, 14, 48, 3, 1); f(4, 29, 48, 3, 1); f(4, 43, 48, 3, 1); f(13, 14, 3, 32, 1); f(39, 14, 3, 32, 1); f(27, 14, 2, 18, 1); f(21, 19, 14, 9, 2); f(27, 32, 2, 14, 1); f(46, 37, 4, 6, 1); f(0, 46, w, 2, 3); f(0, 48, w, 4, 4); f(27, 47, 2, 4, 5); f(23, 35, 3, 6, 4); f(30, 35, 3, 5, 4); f(24, 34, 2, 8, 4); f(26, 37, 5, 2, 4); f(27, 36, 2, 4, 5);
+    f(4, 14, 64, 3, 1); f(4, 29, 64, 3, 1); f(4, 43, 64, 3, 1); f(53, 14, 3, 32, 1); f(13, 14, 3, 32, 1); f(39, 14, 3, 32, 1); f(27, 14, 2, 18, 1); f(21, 19, 14, 9, 2); f(27, 32, 2, 14, 1); f(46, 37, 4, 6, 1); f(0, 46, w, 2, 3); f(0, 48, w, 4, 4); f(27, 47, 2, 4, 5); f(23, 35, 3, 6, 4); f(30, 35, 3, 5, 4); f(24, 34, 2, 8, 4); f(26, 37, 5, 2, 4); f(27, 36, 2, 4, 5);
     for (let i = 0; i < w * h; i++) if (M[i] === 4) this.solid[i] = 1;
     const tr = (x, y) => { this.put(treeSprite(win), (x + 1) * TL, (y + 1) * TL, { tree: 1 }); this.block(x, y, 2, 1); };
-    for (let x = 0; x < w; x += 2) { tr(x, 1); tr(x, 3); } for (let y = 5; y < 45; y += 2) { tr(0, y); if (y % 4 === 1 && ![13, 29].includes(y)) tr(2, y); tr(54, y); if (y % 4 === 3) tr(52, y); } this.block(0, 0, w, 4); this.block(0, 0, 2, 48); this.block(54, 0, 2, 48);
-    [[13, 7], [13, 10], [27, 8], [27, 11], [39, 7], [40, 10], [38, 11], [17, 18], [35, 18], [37, 22], [35, 26], [17, 34], [20, 33], [35, 33], [37, 35], [42, 33], [51, 34], [43, 36], [12, 34], [10, 32]].forEach(([x, y]) => tr(x, y));
+    for (let x = 0; x < w; x += 2) { tr(x, 1); tr(x, 3); } for (let y = 5; y < 45; y += 2) { tr(0, y); if (y % 4 === 1 && ![13, 29].includes(y)) tr(2, y); tr(w - 2, y); if (y % 4 === 3) tr(w - 4, y); } this.block(0, 0, w, 4); this.block(0, 0, 2, 48); this.block(w - 2, 0, 2, 48);
+    [[13, 7], [13, 10], [27, 8], [27, 11], [39, 7], [40, 10], [38, 11], [17, 18], [35, 18], [37, 22], [35, 26], [17, 34], [20, 33], [35, 33], [37, 35], [42, 33], [51, 34], [43, 36], [12, 34], [10, 32], [57, 32], [65, 32], [56, 18], [66, 18], [57, 40], [65, 39]].forEach(([x, y]) => tr(x, y));
     for (const k in BLD) { const b = BLD[k], sp = houseSprite(k, win), tw = b.w / TL, th = Math.ceil((b.h - 26) / TL); this.put(sp, b.x * TL + b.w / 2, b.y * TL, { k }); this.block(b.x, b.y - th, tw, th); this.block(b.x + b.d, b.y - 1, 2, 1, 0); this.ents.push({ fr: () => signCv(k, Math.floor(T * 2.4) % 2), sp: 0, sign: k, x: SHOPS[k] ? b.x * TL + b.w / 2 : doorX(k), y: b.y * TL - (SHOPS[k] ? 49 : 38), z: b.y * TL + .1 }); this.spots.push({ k, x: doorX(k), y: doorY(k), hx: doorX(k), hy: b.y * TL - 40, n: k === 'home' ? 'Мой дом' : SHOPS[k] ? SHOPS[k].n : b.n, sg: 1, lx: b.x * TL + b.w / 2, ly: b.y * TL - b.h + 4, hit: [b.x * TL, b.y * TL - b.h, b.w, b.h], door: 1 }); }
     /* площадь, причал, портал, таблички */
     this.ents.push({ fr: () => bigFountain(Math.floor(T * 6) % 3), sp: 0, x: FNT.x, y: FNT.y + 4 }); this.block(25, 22, 6, 3); this.spots.push({ k: 'fountain', x: FNT.x, y: FNT.y + 13, hx: FNT.x, hy: FNT.y - 72, n: 'Фонтан', lx: FNT.x, ly: FNT.y - 74, hit: [FNT.x - 48, FNT.y - 74, 96, 78] });
@@ -117,12 +117,12 @@ Object.assign(Town, {
     this.put(woodSign('РЫБАЛКА', { c: '#6cb4e8', ic: icFish }), 31 * TL + 8, 48 * TL - 3, { sh: 34 }); this.block(29, 47, 5, 1);
     [['town', 22, 17, woodSign('ПИКСИБУРГ', { c: '#c98a52', col: '#fff4dc' }), 2], ['forest', 21, 28, GRASSIGN, 0], ['beach', 20, 46, woodSign('ПЛЯЖ', { c: '#ffd890', col: '#ff7e6a', ic: icStar }), 1]].forEach(([k, x, y, sp, r]) => { this.put(sp, x * TL + 8, y * TL + 14, { sh: r ? r * 16 : 9 }); this.block(x - r, y, r * 2 + 1, 1); this.spots.push({ k: 'n_' + k, x: x * TL + 8, y: y * TL + 27, hx: x * TL + 8, hy: y * TL - 24, hit: [x * TL + 8 - sp.width / 2, y * TL - 24, sp.width, 40] }); });
     this.put(NEWS, 33 * TL, 21 * TL - 4); this.block(32, 20, 2, 1); this.spots.push({ k: 'news', x: 33 * TL, y: 21 * TL + 11, hx: 33 * TL, hy: 17 * TL + 8, hit: [31.5 * TL, 18 * TL, 48, 46] });
-    [[4, 18], [12, 13], [26, 18], [29, 28], [38, 18], [42, 28], [16, 33], [38, 42], [42, 42], [22, 42], [45, 40], [50, 40]].forEach(([x, y]) => { this.put(LAMP, x * TL + 8, y * TL + 12, { sh: 7, lamp: 1 }); this.block(x, y); });
+    [[4, 18], [12, 13], [26, 18], [29, 28], [38, 18], [42, 28], [16, 33], [38, 42], [42, 42], [22, 42], [45, 40], [50, 40], [56, 13], [56, 28], [67, 28], [56, 42]].forEach(([x, y]) => { this.put(LAMP, x * TL + 8, y * TL + 12, { sh: 7, lamp: 1 }); this.block(x, y); });
     [[6, 14.7], [36, 27.5], [22, 27.4], [22, 20.6]].forEach(([x, y], i) => { if (!i) return; const s = furnSprite('bench'); this.put(s, x * TL + 12, y * TL + 8, { sh: 20 }); this.block(Math.floor(x) - 1, Math.floor(y), 3, 1); });
     [4, 5, 6, 7, 10, 11, 12].forEach(x => { this.put(FENCE, x * TL + 8, 18 * TL, {}); this.block(x, 17); }); const mb = furnSprite('mailbox'); this.put(mb, 9 * TL + 18, 18 * TL, { sh: 8 }); this.block(10, 17);
     const X = furnSprite(win ? 'xmas' : 'sakura', 0); if (win) this.ents.push({ fr: () => furnSprite('xmas', Math.floor(T * 2.6) % 3), sp: 0, x: 23.5 * TL, y: 25 * TL }); else this.put(X, 23.5 * TL, 25 * TL); this.block(23, 24, 1, 1); if (win) { this.put(furnSprite('snowman'), 32.5 * TL, 25 * TL, { sh: 14 }); this.block(32, 24); }
     this.grass = []; for (let y = 19; y < 28; y++) for (let x = 16; x < 21; x++) if (!this.wallAt(x, y) && !(x > 19 && y > 26)) this.grass.push([x, y]); for (let y = 33; y < 41; y++) for (let x = 43; x < 46; x++) if (!this.wallAt(x, y) && !M[y * w + x]) this.grass.push([x, y]);
-    this.gset = new Set(this.grass.map(([x, y]) => y * w + x)); this.flw = []; for (let y = 5; y < 46; y++) for (let x = 3; x < 53; x++) { const q = tHash(x, y) % 100; if (!M[y * w + x] && !this.wallAt(x, y) && !this.gset.has(y * w + x) && (q < 11 || (x > 34 && x < 39 && y > 19 && y < 27 && q < 65))) this.flw.push([x, y, q % 4]); }
+    this.gset = new Set(this.grass.map(([x, y]) => y * w + x)); this.flw = []; for (let y = 5; y < 46; y++) for (let x = 3; x < w - 3; x++) { const q = tHash(x, y) % 100; if (!M[y * w + x] && !this.wallAt(x, y) && !this.gset.has(y * w + x) && (q < 11 || (x > 34 && x < 39 && y > 19 && y < 27 && q < 65) || (x > 57 && x < 67 && y > 32 && y < 42 && q < 72))) this.flw.push([x, y, q % 4]); }
   },
   /* земля рисуется один раз, попиксельно: дорожки со скруглёнными краями */
   ground() {

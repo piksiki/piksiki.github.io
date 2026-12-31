@@ -137,7 +137,7 @@ function playToy(id) {
 
 /* ---------- мебель ---------- */
 function useItem(it, auto) {
-  const o = FURN[it.id], u = o.use, p = S.pet;
+  const o = FURN[it.id], u = o.use, p = S.pet; if (o.live) return liveTouch(it, auto);
   if (!u || p.st === 0 || p.sleep || P.lock || bath) return;
   if (u === 'bed' && !auto) { if (p.energy > 85) return run(async a => { await a.go(it.x, it.y + 5, 60); await a.hop(1, 20); P.y = it.y + .5; a.o({ e: 'star', m: 'big', a: 'up' }); for (let i = 0; i < 4; i++) { Snd.play('boing'); await a.t(.45, f => { P.oy = -14 - Math.sin(f * 3.14) * (20 + i * 5); P.rot = i === 3 ? f * 6.28 : 0; }); } P.rot = 0; a.say('Кровать создана для прыжков!'); stat('happy', 6); await a.w(.8); P.y = it.y + 8; }); return sleepNow(); }
   if (u === 'tub') return auto ? null : startBath();

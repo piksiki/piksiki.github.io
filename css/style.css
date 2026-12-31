@@ -328,3 +328,11 @@ button,.it,.btn,select{cursor:var(--cur)}
 .lgm{display:block;margin:0 auto 6px;width:210px;image-rendering:pixelated}
 @keyframes logo{0%,100%{transform:none}50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){#logo{animation:none}}
+
+/* ---------- маленькие соседи и флорист ---------- */
+#tools .snk{display:block;height:28px;width:auto;image-rendering:pixelated}
+.it .ds{display:block;font-size:14px;line-height:1.15;color:#5a68a8;font-weight:400;padding:0 2px}
+.grid.tight{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px 6px}
+.lbar{height:12px;margin:4px 0 12px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.lbar i{display:block;height:100%;transition:width .3s}
+@media (max-width:560px),(max-height:500px){#hud span,#hud b,#hud div{white-space:nowrap}#tools:has(.snk){gap:4px;flex-wrap:nowrap;padding:0 4px}#tools:has(.snk) .btn{padding:4px 6px;min-width:0;min-height:40px;font-size:13px;line-height:1;white-space:normal}#tools .snk{height:22px;max-width:30px;object-fit:contain}}

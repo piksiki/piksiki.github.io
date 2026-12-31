@@ -5,7 +5,8 @@ function hud(a) { const e = $('#hud'); if (!a) { e.hidden = true; return; } e.hi
 function tools(list) { const e = $('#tools'); e.replaceChildren(); e.hidden = !list; if (list) list.forEach(([t, fn, dis, cl]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cl || ''); if (t instanceof HTMLElement) b.append(t); else b.textContent = t; b.disabled = !!dis; b.onclick = fn; e.append(b); }); }
 function endGame(to) {
   if (game && game.leave) game.leave(); game = null; tools(null); hud(null); sayAt = null; hideSay(); parts = []; stopActs(); to = to || gameFrom; P.z = 0; $('#ban').hidden = true;
-  if (to === 'arcade') { scene = 'shop'; shopK = 'arcade'; Shop.enter('arcade'); P.busy = true; openSheet('arcade'); }
+  if (to === 'flora') { scene = 'shop'; shopK = 'flora'; Shop.enter('flora'); P.busy = true; openSheet('shop:flora'); }
+  else if (to === 'arcade') { scene = 'shop'; shopK = 'arcade'; Shop.enter('arcade'); P.busy = true; openSheet('arcade'); }
   else if (to === 'town') { scene = 'town'; P.busy = true; { const l = Town.last; Town.arrive(); if (l) { P.x = l[0]; P.y = l[1]; Town.cam(P); } } Snd.setSong('town'); closeSheet(true); }
   else { scene = 'home'; P.x = 96; P.y = 148; Snd.setSong('home'); closeSheet(true); }
   gameFrom = 'home'; syncUI(); refresh();
