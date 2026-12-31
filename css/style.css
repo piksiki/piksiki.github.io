@@ -282,3 +282,14 @@ button,.it,.btn,select{cursor:var(--cur)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.two button{background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border:1px solid transparent;border-image:var(--s-card) 7 fill/14px}.two button:hover{filter:brightness(1.04);transform:translateY(-2px)}.two img{width:44px}.two b{font-size:23px}.two span{font-size:17px}
 @media (prefers-reduced-motion:reduce){#wish{animation:none}}
 @media (max-width:480px){#wish{font-size:16px;padding:6px 12px 7px;bottom:4px}}
+
+/* город и магазин с видом сверху */
+#mini{display:block;width:100%;max-width:392px;margin:0 auto 10px;image-rendering:pixelated;box-shadow:0 0 0 2px var(--ink);cursor:pointer}
+.row.go{width:100%;text-align:left;color:var(--ink);font:inherit}.row.go:hover{filter:brightness(1.05)}.row.go .t b,.row.go .t i{display:block;font-style:normal}.row.go .t i{font-size:17px;font-weight:400}
+#place{position:absolute;left:10px;top:-60px;z-index:5;background:none;color:var(--ink);font-size:23px;font-weight:700;padding:8px 20px 9px;border:1px solid transparent;border-image:var(--s-card) 7 fill/14px;pointer-events:none;visibility:hidden}
+#place.on{animation:place 2.9s steps(24) both}
+@keyframes place{0%{top:-60px;visibility:visible}14%,82%{top:10px}100%{top:-60px;visibility:visible}}
+#stwrap{position:relative;overflow:hidden;box-shadow:0 0 0 3px var(--ink);line-height:0}#stwrap #stcv{box-shadow:none}
+#stgrid,#stmid{position:absolute;inset:0;pointer-events:none}#stgrid[hidden],#stmid[hidden]{display:none}
+#stgrid{background-image:linear-gradient(90deg,rgba(43,29,82,.13) 1px,transparent 1px),linear-gradient(rgba(43,29,82,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(43,29,82,.3) 1px,transparent 1px),linear-gradient(rgba(43,29,82,.3) 1px,transparent 1px)}
+#stmid{inset:25%;box-shadow:0 0 0 2px var(--ink),0 0 0 999px rgba(143,155,234,.42)}

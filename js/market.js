@@ -26,9 +26,7 @@ const BAGC = make(38, 40, g => { g.p(q => { q.r(2, 10, 34, 30, '#e8b87c'); q.on(
 const ARROW = make(15, 11, g => g.p(q => { q.poly([[0, 5.5], [7, 0], [7, 11]], '#ff4f86'); q.r(6, 3, 9, 5, '#ff4f86'); }));
 const ARROWD = make(11, 13, g => g.p(q => { q.poly([[0, 6], [11, 6], [5.5, 13]], '#ff4f86'); q.r(3, 0, 5, 7, '#ff4f86'); }));
 
-/* план магазина: 3 ряда по 4, касса у выхода */
-const PLAN = [['veg', 'bakery', 'ready'], ['meat', 'dairy', 'frozen'], ['grocery', 'sweets', 'drinks'], ['party', 'pay', 'magic']];
-const ZW = 114, ZH = 56, zoneAt = k => { for (let r = 0; r < 4; r++) { const c = PLAN[r].indexOf(k); if (c >= 0) return { x: 9 + c * 126, y: 46 + r * 67 }; } };
+const PLAN = ['veg', 'bakery', 'ready', 'meat', 'dairy', 'frozen', 'grocery', 'sweets', 'drinks', 'party', 'magic', 'pay'];
 const CLERK = { veg: ['bambusha', { hat: 'wreath' }], bakery: ['dimsam', { hat: 'chef' }], dairy: ['plyuh', { neck: 'scarf' }], meat: ['ryzhik', { neck: 'bib' }], frozen: ['aksolik', { neck: 'scarf' }], sweets: ['barash', { hat: 'bow' }], ready: ['medunya', { hat: 'chef' }], drinks: ['meduzik', { eyes: 'round' }], grocery: ['sovunya', { eyes: 'round' }], party: ['tortusha', { hat: 'party' }], magic: ['prizrak', { hat: 'tophat' }], pay: ['medunya', { hat: 'chef', neck: 'bowtie' }] };
 /* гирлянда с огоньками */
 function lights(c, y = 15, x0 = 0, x1 = W, sag = 6) { const cs = ['#ff7eb0', '#ffe05c', '#7fe0c0', '#8fd8ff', '#cdb4f4'], n = Math.round((x1 - x0) / 16); c.fillStyle = '#5a4a80'; for (let x = x0; x < x1; x++) c.fillRect(x, Math.round(y + Math.abs(Math.sin((x - x0) / 48 * 3.1416)) * sag), 1, 1); for (let i = 0; i < n; i++) { const x = x0 + 8 + i * 16, yy = Math.round(y + Math.abs(Math.sin((x - x0) / 48 * 3.1416)) * sag), on = Math.floor(T * 2 + i) % 3 > 0; c.fillStyle = cs[i % 5]; if (on) { c.globalAlpha = .28; pix(c, x, yy + 3, 5); c.globalAlpha = 1; } c.fillStyle = INK; c.fillRect(x - 2, yy + 1, 5, 6); c.fillStyle = on ? lt(cs[i % 5], .5) : cs[i % 5]; c.fillRect(x - 1, yy + 2, 3, 4); } }
@@ -37,9 +35,9 @@ function lampGlow(c, x, y, r = 34, a = .12) { c.fillStyle = '#fff0b0'; [1, .7, .
 const PEND = make(22, 26, g => { g.r(10, 0, 1, 14, INK); g.p(q => q.poly([[8, 12], [14, 12], [21, 22], [0, 22]], '#ff9ec7')); g.p(q => q.e(11, 23, 4, 2.4, '#fff3b8'), { sh: 0 }); });
 
 const Market = {
-  at: 'map', cart: [], page: 0, doors: [], me: { x: 192, y: 318 }, path: null, bump: 0, lock: false, pay: null,
-  enter() { this.at = 'map'; this.cart = []; this.lock = false; this.pay = null; this.path = null; this.me = { x: 192, y: 322, k: 0 }; P.x = 32; P.y = 160; P.k = 0; sayAt = [96, 128]; if (!S.c.mkt) { S.c.mkt = 1; } },
-  leave() { if (this.cart.length) toast('Продукты вернулись на полки'); this.cart = []; this.at = 'map'; this.path = null; this.pay = null; tools(null); },
+  at: 'map', cart: [], page: 0, doors: [], me: { x: 0, y: 0, k: 0 }, bump: 0, lock: false, pay: null,
+  enter() { this.at = 'map'; this.cart = []; this.lock = false; this.pay = null; P.x = 32; P.y = 160; P.k = 0; sayAt = null; Mart.arrive(); banner('Супермаркет'); },
+  leave() { if (this.cart.length) toast('Продукты вернулись на полки'); this.cart = []; this.at = 'map'; this.pay = null; tools(null); },
   sum() { return this.cart.reduce((a, e) => a + e.pr, 0); },
   list() { return DEPT[this.at] ? DEPT[this.at].it : []; },
   /* раскладка: [товар, x, y, дверца] */
@@ -50,17 +48,13 @@ const Market = {
   },
   dw() { return Math.min(58, Math.floor(176 / this.doors.length)); }, dx0() { return 96 - this.dw() * this.doors.length / 2; },
   pages() { const d = DEPT[this.at]; return !d || d.fr ? 1 : Math.ceil(d.it.length / 18); },
-  /* пешком по карте: по проходам, а не сквозь полки */
-  walk(k) {
-    if (this.lock || this.path) return; if (k === 'pay' && !this.cart.length) { toast('Корзина пустая. Сначала выберите вкусняшки'); return Snd.play('no'); }
-    const z = zoneAt(k), tx = z.x + ZW / 2, ty = z.y + ZH + 10, m = this.me, ax = Math.abs(m.x - 129) + Math.abs(tx - 129) < Math.abs(m.x - 255) + Math.abs(tx - 255) ? 129 : 255;
-    this.path = Math.abs(ty - m.y) < 2 ? [[tx, ty]] : [[ax, m.y], [ax, ty], [tx, ty]]; this.goal = k; Snd.play('tap'); hideSay();
-  },
+  /* панель рядом с залом: на телефоне она закрыла бы карту */
+  side() { if (innerWidth >= 700) openSheet('market'); else { closeSheet(true); renderSheet(true); layout(); syncUI(); } },
   go(k) {
-    this.path = null; hideSay(); parts = [];
-    if (k === 'map') { this.at = 'map'; Snd.play('close'); openSheet('market'); return; }
+    hideSay(); parts = []; const m = this.me; m.path = m.goal = null; Mart.held = null;
+    if (k === 'map') { this.at = 'map'; sayAt = null; m.back = false; m.k = 0; Snd.play('close'); Mart.cam(m); this.side(); return; }
     if (k === 'pay') return this.checkout();
-    this.at = k; this.page = 0; const z = zoneAt(k); this.me = { x: z.x + ZW / 2, y: z.y + ZH + 10, k: 0 }; const d = DEPT[k]; this.doors = d.fr ? Array.from({ length: Math.ceil(d.it.length / 6) }, () => ({ o: 0, to: 0, fog: null })) : [];
+    this.at = k; this.page = 0; const z = HALL[k]; m.x = (z[0] + 4) * TL; m.y = z[1] * TL + 13; const d = DEPT[k]; this.doors = d.fr ? Array.from({ length: Math.ceil(d.it.length / 6) }, () => ({ o: 0, to: 0, fog: null })) : [];
     P.x = 32; P.y = 160; P.k = 1; this.cartX = 92; sayAt = [160, 104]; Snd.play('open'); openSheet('market'); say(pick(d.hi), 2.8);
     if (d.fr && !S.c.fridge) { S.c.fridge = 1; setTimeout(() => this.at === k && toast('Потяните за ручку со стрелкой, чтобы открыть холодильник'), 900); }
   },
@@ -82,14 +76,14 @@ const Market = {
   drop(id) { if (this.lock) return; let i = this.cart.length - 1; if (id) i = this.cart.map(e => e.id).lastIndexOf(id); if (i < 0) return; const e = this.cart.splice(i, 1)[0]; if (this.at !== 'map') fx('dust', 92 + e.ox, 146 + e.oy, 5, { vx: 26, vy: -14, life: .5 }); Snd.play('close'); renderSheet(); },
   update(dt) {
     this.bump = Math.max(0, this.bump - dt * 4);
-    if (this.path) { let st = 230 * dt; const m = this.me; while (st > 0 && this.path && this.path.length) { const [x, y] = this.path[0], d = Math.hypot(x - m.x, y - m.y); m.k = Math.sign(Math.round(x - m.x)); if (d <= st) { m.x = x; m.y = y; st -= d; this.path.shift(); } else { m.x += (x - m.x) / d * st; m.y += (y - m.y) / d * st; st = 0; } } if (!this.path.length) this.go(this.goal); return; }
+    if (this.at === 'map') return Mart.update(dt);
     this.doors.forEach(d => { d.o += clamp(d.to - d.o, -dt * 4, dt * 4); });
     for (const e of this.cart) if (!e.land && DEPT[this.at]) { e.t += dt / .55; const f = Math.min(1, e.t), tx = this.cartX + e.ox, ty = 148 + e.oy; e.x = e.x0 + (tx - e.x0) * f; e.y = e.y0 + (ty - e.y0) * f - Math.sin(f * 3.14) * 26; e.r = f * 6.28; if (f >= 1) { e.land = 1; e.r = 0; this.bump = 1; Snd.play('place'); fx('spark', tx, ty - 6, 3, { vx: 24 }); if (Math.random() < .4) Shop.cheer(); } }
     if (this.pay) this.belt(dt);
   },
   /* ---- касса ---- */
   checkout() {
-    if (!this.cart.length) return; this.at = 'pay'; this.lock = Shop.lock = true; stopActs(); P.busy = true; P.x = 26; P.y = 164; this.cartX = 66; this.me = { x: 192, y: 312, k: 0 }; parts = [];
+    if (!this.cart.length) return; this.at = 'pay'; this.lock = Shop.lock = true; stopActs(); P.busy = true; P.x = 26; P.y = 164; this.cartX = 66; parts = [];
     this.cart.forEach((e, i) => { e.land = 1; e.st = 'cart'; e.i = i; }); this.pay = { t: 0, next: .9, total: 0, n: 0, beep: 0, sp: 1, done: 0, paper: 0 }; sayAt = [116, 48]; Snd.play('open'); openSheet('market'); syncUI(); say(pick(['Здравствуйте! Выкладывайте на ленту', 'О, вкусный выбор!', 'Пакет нужен? Конечно нужен!']), 2.4);
   },
   belt(dt) {
@@ -111,7 +105,7 @@ const Market = {
   /* ---- касания ---- */
   down(x, y) {
     this.pt = { x, y, mv: 0 };
-    if (this.at === 'map') { for (const k of PLAN.flat()) { const z = zoneAt(k); if (x * 2 > z.x && x * 2 < z.x + ZW && y * 2 > z.y && y * 2 < z.y + ZH) return this.walk(k); } return; }
+    if (this.at === 'map') { this.pt = null; Mart.held = { x, y, t: T }; return Mart.tap(x * 2 + Cam.x, y * 2 + Cam.y); }
     if (this.at === 'pay') { if (this.pay && !this.pay.done) { this.pay.sp = 3; } return; }
     if (this.doors.length) { const i = Math.floor((x - this.dx0()) / this.dw()); if (this.doors[i] && y > 17 && y < 113) { const d = this.doors[i], lx = x - this.dx0() - i * this.dw(); if (!d.to) { this.pt.door = i; this.pt.hand = lx > this.dw() - 16; return; } if (lx < 9) return this.door(i, 0); } }
     if (this.pages() > 1) { if (y > 110 && y < 134 && x > 120 && x < 158) { this.page = (this.page + 1) % this.pages(); Snd.play('rub'); return renderSheet(true); } }
@@ -120,8 +114,8 @@ const Market = {
     if (Math.abs(x - P.x) < 18 && y > 112) { Snd.play('pet'); return Shop.cheer(); }
     if (x > 140 && y > 104) { say(pick(DEPT[this.at].hi), 2.6); Snd.play('pet'); }
   },
-  move(x, y) { const p = this.pt; if (!p) return; const d = Math.hypot(x - p.x, y - p.y); p.mv += d; if (p.door >= 0 && this.doors[p.door] && !this.doors[p.door].to) { if (p.hand && p.mv > 5) { this.door(p.door, 1); p.door = -1; } else { this.wipe(p.door, p.x, p.y, x, y); if (d > 1 && Math.random() < .2) Snd.play('rub'); } } p.x = x; p.y = y; },
-  up() { const p = this.pt; this.pt = null; if (this.at === 'pay' && this.pay) this.pay.sp = 1; if (p && p.door >= 0 && p.mv < 7) this.door(p.door, 1); },
+  move(x, y) { if (Mart.held) { Mart.held.x = x; Mart.held.y = y; } const p = this.pt; if (!p) return; const d = Math.hypot(x - p.x, y - p.y); p.mv += d; if (p.door >= 0 && this.doors[p.door] && !this.doors[p.door].to) { if (p.hand && p.mv > 5) { this.door(p.door, 1); p.door = -1; } else { this.wipe(p.door, p.x, p.y, x, y); if (d > 1 && Math.random() < .2) Snd.play('rub'); } } p.x = x; p.y = y; },
+  up() { Mart.held = null; const p = this.pt; this.pt = null; if (this.at === 'pay' && this.pay) this.pay.sp = 1; if (p && p.door >= 0 && p.mv < 7) this.door(p.door, 1); },
   /* запотевшее стекло: можно протереть пальцем */
   fog(i) {
     const d = this.doors[i], w = this.dw() - 4, h = 88; if (d.fog) return d.fog; const c = d.fog = newCanvas(w, h), x = c.getContext('2d'); x.fillStyle = 'rgba(226,243,255,.8)'; x.fillRect(0, 0, w, h);
@@ -129,23 +123,6 @@ const Market = {
   },
   wipe(i, x0, y0, x1, y1) { const c = this.fog(i).getContext('2d'), ox = this.dx0() + i * this.dw() + 2; c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2) + 1; for (let k = 0; k <= n; k++) pix(c, x0 + (x1 - x0) * k / n - ox, y0 + (y1 - y0) * k / n - 20, 6); c.globalCompositeOperation = 'source-over'; },
   /* ---- рисование ---- */
-  drawMap(c) {
-    if (!this.mapBg) {
-      const o = this.mapBg = newCanvas(384, 336), x = o.getContext('2d'); for (let j = 0; j < 14; j++) for (let i = 0; i < 16; i++) { x.fillStyle = (i + j) % 2 ? '#fff3de' : '#ffe6c8'; x.fillRect(i * 24, j * 24, 24, 24); }
-      x.fillStyle = '#c98a5c'; x.fillRect(0, 0, 384, 36); x.fillStyle = '#e0a878'; x.fillRect(0, 0, 384, 30); x.fillStyle = INK; x.fillRect(0, 36, 384, 2); for (let i = 0; i < 24; i++) { x.fillStyle = i % 2 ? '#fff' : '#ff7e9a'; x.fillRect(i * 16, 0, 16, 9); pix(x, i * 16 + 8, 9, 8, 6); }
-      PLAN.flat().forEach(k => {
-        const z = zoneAt(k), d = DEPT[k], pay = k === 'pay', a = pay ? '#ffd23f' : d.c[0], q = new G(ZW + 4, ZH + 8); q.p(g => g.rr(1, 4, ZW, ZH - 4, lt(a, .72), 5)); q.p(g => g.rr(1, 4, ZW, 27, pay ? '#8a93c0' : d.fr ? '#e4f4ff' : '#d99a5c', 5)); if (!pay && !d.fr) q.r(5, 26, ZW - 8, 2, '#a86a3a'); for (let i = 0; i < 14; i++) { const cc = i % 2 ? '#ffffff' : a; q.r(2 + i * 8, 1, 8, 6, cc); q.e(6 + i * 8, 7, 4, 3, cc); } x.drawImage(q.cv(), z.x - 1, z.y - 4);
-        if (pay) { x.fillStyle = '#4b4470'; x.fillRect(z.x + 8, z.y + 16, 66, 9); x.fillStyle = '#7a73a8'; for (let i = 0; i < 8; i++) x.fillRect(z.x + 10 + i * 8, z.y + 16, 2, 9); x.drawImage(BAGO, 0, 0, 40, 46, z.x + 82, z.y + 2, 26, 30); }
-        else [0, 1, 2, 3, 4].forEach(i => { const id = d.it[i * 2 % d.it.length]; x.drawImage(goodSprite(id), z.x + 4 + i * 21, z.y + 6); });
-        if (d && d.fr) { x.fillStyle = 'rgba(200,232,255,.45)'; x.fillRect(z.x + 3, z.y + 8, ZW - 6, 20); x.fillStyle = '#6a8fc8'; for (let i = 0; i < 3; i++) x.fillRect(z.x + 38 + i * 36, z.y + 8, 2, 20); }
-      });
-      const pl = furnSprite('plant1'); x.drawImage(pl, 2, 330 - pl.height); x.drawImage(pl, 382 - pl.width, 330 - pl.height); x.fillStyle = INK; x.fillRect(148, 320, 88, 16); x.fillStyle = '#ff7eb0'; x.fillRect(150, 322, 84, 14); x.fillStyle = '#ffd0e2'; for (let i = 0; i < 10; i++) x.fillRect(154 + i * 8, 326, 4, 4);
-    }
-    c.drawImage(this.mapBg, 0, 0); c.save(); lights(c, 14, 0, 384, 8); c.restore();
-    PLAN.flat().forEach((k, i) => { const z = zoneAt(k); if (k === 'pay' && this.cart.length || this.path && this.goal === k) c.drawImage(ARROWD, z.x + ZW / 2 - 6, z.y - 14 + Math.floor(T * 5) % 3 * 2); });
-    const m = this.me, w = !!this.path; shadow(c, m.x, m.y + 6, 13); const s = petSprite(S.pet.sp, { e: (T % 3.7) < .13 ? 'blink' : 'happy', m: 'open', k: m.k, l: w ? 1 + Math.floor(T * 12) % 2 : 0, s: w ? 0 : Math.floor(T * 1.7) % 2, a: 'right' }, S.pet.wear, S.pet.dye); c.drawImage(s, Math.round(m.x) - PCX, Math.round(m.y) - PBY + 6 - (w ? Math.floor(T * 12) % 2 * 2 : 0));
-    if (this.cart.length) { const bx = Math.round(m.x) + 14, by = Math.round(m.y) - 30; c.drawImage(CARTB, bx, by, 34, 24); this.cart.slice(-3).forEach((e, i) => c.drawImage(goodSprite(e.id), bx + 5 + i * 7, by - 2, 14, 14)); c.drawImage(CARTF, bx, by, 34, 24); }
-  },
   interior() {
     const k = this.at, key = 'm_' + k + this.doors.length; if (_mbg[key]) return _mbg[key]; const d = DEPT[k] || { c: ['#ff6f86', '#fff'], wall: 'tileyel', floor: 'checkpink' }, o = newCanvas(W, H), x = o.getContext('2d'), q = new G(W, H); x.drawImage(roomBg(d.wall, d.floor), 0, 0);
     if (DEPT[k] && !d.fr) {

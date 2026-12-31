@@ -184,17 +184,26 @@ const WALLS = {
 const OUT = {
   meadow: { n: 'Лужайка', pr: 0 }, winter: { n: 'Зимний дворик', pr: 120 }, beach: { n: 'Пляж', pr: 180 }, space: { n: 'Луна', pr: 260 }
 };
-const plank = (a, b, c) => q => { for (let r = 0, y = FY; r < 5; r++) { const h = 8 + r * 2; q.r(0, y, W, h, r % 2 ? a : b); q.r(0, y, W, 1, c); for (let x = (r * 37) % 50; x < W; x += 50 + r * 6) q.r(x, y, 1, h, c); y += h; } };
-const check = (a, b) => q => { for (let r = 0, y = FY; y < H; r++) { const h = 7 + r * 2, s = 16 + r * 3; for (let x = W / 2 - 12 * s, i = 0; x < W; x += s, i++) q.r(x, y, s, h, (i + r) % 2 ? a : b); y += h; } };
+/* пол: плоскость в перспективе. tex: плитка сверху, без искажений; её укладывает layFloor */
+const texOf = (w, h, d) => { const g = new G(w, h); d(g); return g.cv(); };
+const plankT = (a, b, c) => () => texOf(64, 96, q => { for (let i = 0; i < 4; i++) { const s = [0, 40, 18, 62][i]; for (let y = 0; y < 96; y++) q.r(i * 16, y, 16, 1, (Math.floor((y + 96 - s) / 48) + i) % 2 ? a : b); [s, (s + 48) % 96].forEach(y => { q.r(i * 16, y, 16, 1, c); q.r(i * 16 + 4, (y + 3) % 96, 1, 1, c); q.r(i * 16 + 11, (y + 3) % 96, 1, 1, c); }); for (let k = 0; k < 5; k++) q.r(i * 16 + 3 + k * 5 % 11, (s + 9 + k * 17) % 90, 1, 6, dk(a, .07)); q.r(i * 16, 0, 1, 96, c); } });
+const checkT = (a, b) => () => texOf(32, 32, q => { q.r(0, 0, 32, 32, a); q.r(16, 0, 16, 16, b); q.r(0, 16, 16, 16, b); [0, 16].forEach(k => { q.r(k, 0, 1, 32, dk(a, .1)); q.r(0, k, 32, 1, dk(a, .1)); }); });
 const FLOORS = {
-  wood: { n: 'Тёплые доски', pr: 0, d: plank('#eab27a', '#f0bd88', '#cf9058') },
-  checkpink: { n: 'Шахматка «Пломбир»', pr: 80, d: check('#ffc4dc', '#fff6fa') },
-  checkblue: { n: 'Голубая плитка', pr: 80, d: check('#a4dcf4', '#e8faff') },
-  darkwood: { n: 'Шоколадный паркет', pr: 90, d: plank('#a06a4a', '#ab7452', '#7d4c34') },
-  carpet: { n: 'Пушистый ковролин', pr: 100, d: q => { q.r(0, FY, W, H - FY, '#cdb4f4'); for (let i = 0; i < 260; i++) q.r((i * 53) % W, FY + 2 + (i * 29) % (H - FY - 2), 2, 1, i % 2 ? '#dcc8fa' : '#b99ae8'); } },
-  cloud: { n: 'Пол из облаков', pr: 200, d: q => { q.r(0, FY, W, H - FY, '#e4f4ff'); for (let i = 0; i < 26; i++) { const x = (i * 47) % W, y = FY + 6 + (i * 19) % 50; q.e(x, y, 10, 4, '#fff'); q.e(x + 5, y + 2, 8, 2, '#cfe8fa'); } } },
-  mintf: { n: 'Мятная шахматка', pr: 90, d: check('#a8e4c8', '#f0fff8') }
+  wood: { n: 'Тёплые доски', pr: 0, t: plankT('#eab27a', '#f0bd88', '#cf9058') },
+  checkpink: { n: 'Шахматка «Пломбир»', pr: 80, t: checkT('#ffc4dc', '#fff6fa') },
+  checkblue: { n: 'Голубая плитка', pr: 80, t: checkT('#a4dcf4', '#e8faff') },
+  darkwood: { n: 'Шоколадный паркет', pr: 90, t: plankT('#a06a4a', '#ab7452', '#7d4c34') },
+  carpet: { n: 'Пушистый ковролин', pr: 100, t: () => texOf(64, 64, q => { q.r(0, 0, 64, 64, '#cdb4f4'); for (let i = 0; i < 130; i++) q.r((i * 53) % 63, (i * 29 + (i >> 4) * 7) % 64, 2, 1, i % 2 ? '#dcc8fa' : '#b99ae8'); }) },
+  cloud: { n: 'Пол из облаков', pr: 200, t: () => texOf(64, 64, q => { q.r(0, 0, 64, 64, '#e4f4ff'); [[14, 14], [46, 30], [18, 48]].forEach(([x, y]) => { q.e(x + 2, y + 4, 12, 6, '#c4e2f8'); q.e(x, y, 12, 7, '#ffffff'); q.e(x + 7, y - 4, 7, 6, '#ffffff'); }); }) },
+  mintf: { n: 'Мятная шахматка', pr: 90, t: checkT('#a8e4c8', '#f0fff8') }
 };
+/* горизонт на высоте глаз, у зрителя узор в натуральную величину, к стене мельчает; цвета усредняются, чтобы даль не рябила */
+const EYE = 44, FOC = 118;
+function layFloor(x, tex) {
+  const w = tex.width, h = tex.height, s = tex.getContext('2d').getImageData(0, 0, w, h).data, n = H - FY, im = x.createImageData(W, n), d = im.data, hh = H - EYE;
+  for (let j = 0; j < n; j++) { const sh = j < 3 ? .74 : j < 9 ? .86 + j * .014 : 1; for (let i = 0; i < W; i++) { let r = 0, g = 0, b = 0; for (let a = 0; a < 4; a++) { const k = hh / (FY + j + (a + .5) / 4 - EYE), v = ((Math.floor(-(k - 1) * FOC) % h) + h) % h; for (let c = 0; c < 3; c++) { const u = ((Math.floor((i + (c + .5) / 3 - W / 2) * k + w / 2) % w) + w) % w, p = (v * w + u) * 4; r += s[p]; g += s[p + 1]; b += s[p + 2]; } } const p = (j * W + i) * 4; d[p] = r / 12 * sh; d[p + 1] = g / 12 * sh; d[p + 2] = b / 12 * (sh + (1 - sh) * .4); d[p + 3] = 255; } }
+  x.putImageData(im, 0, FY);
+}
 /* небо по времени суток */
 function skyPal(h) {
   if (h >= 21 || h < 5) return ['#2a2560', '#4a3f96', 'night'];
@@ -211,11 +220,9 @@ function roomBg(wall, floor, garden, tod) {
   if (!garden) {
     (WALLS[wall] || WALLS.pinkstripe).d(q);
     for (let x = 0; x < W; x++) { q.s(x, 0, INK); q.r(x, 1, 1, 3, '#fff8ec'); q.s(x, 4, dk('#ffe0c8', .2)); }
-    (FLOORS[floor] || FLOORS.wood).d(q);
     q.r(0, FY - 6, W, 6, '#fff8ec'); q.r(0, FY - 6, W, 1, '#e4cdb8'); q.r(0, FY - 1, W, 1, INK);
-    for (let x = 0; x < W; x++) for (let y = FY; y < FY + 3; y++) { const i = y * W + x; if (q.d[i]) q.d[i] = dk(q.d[i], .2); }
-    /* свои обои и пол лежат под плинтусом и карнизом */
-    const mw = WALLS[wall] && WALLS[wall].art, mf = FLOORS[floor] && FLOORS[floor].art; if (mw || mf) { const o = newCanvas(W, H), x = o.getContext('2d'); if (mw) artTile(x, ARTCV[wall], 0, FY); if (mf) { x.save(); x.beginPath(); x.rect(0, FY, W, H - FY); x.clip(); artTile(x, ARTCV[floor], FY, H - FY); x.restore(); x.fillStyle = 'rgba(43,29,82,.2)'; x.fillRect(0, FY, W, 3); } x.drawImage(q.cv(), 0, 0); return _bg[k] = o; }
+    /* пол и свои обои лежат под плинтусом и карнизом */
+    const o = newCanvas(W, H), x = o.getContext('2d'), F = FLOORS[floor] || FLOORS.wood; if (WALLS[wall] && WALLS[wall].art) artTile(x, ARTCV[wall], 0, FY); layFloor(x, F.art ? ARTCV[floor] : F.tx || (F.tx = F.t())); x.drawImage(q.cv(), 0, 0); return _bg[k] = o;
   } else outdoor(q, wall, tod);
   return _bg[k] = q.cv();
 }

@@ -179,12 +179,12 @@ function wish() {
   if (S.coins < 10) return toast('Для желания нужна монетка в 10');
   coins(-10); ev('wish'); Snd.play('coin');
   run(async a => {
-    const c = a.prop({ y: 999, x: P.x, z: P.y - 20, draw(k) { k.drawImage(FX.coin, Math.round(this.x) - 3, Math.round(this.z)); } }); a.o({ e: 'happy', m: 'cat', a: 'hold' }); await a.t(.8, f => { c.z = P.y - 20 - Math.sin(f * 3.14) * 50 - f * 10; }); a.rm(c); Snd.play('splash'); fx('drop', 888, 118, 12, { vy: -50, g: 120, vx: 30 }); await a.w(.8); gag('wish');
+    const c = a.prop({ y: 999, x: P.x, z: P.y - 20, draw(k) { k.drawImage(FX.coin, Math.round(this.x) - 3, Math.round(this.z)); } }); a.o({ e: 'happy', m: 'cat', a: 'hold' }); await a.t(.8, f => { c.z = P.y - 20 - Math.sin(f * 3.14) * 50 - f * 10; }); a.rm(c); Snd.play('splash'); fx('drop', FNT.x, FNT.y - 16, 12, { vy: -50, g: 120, vx: 30 }); await a.w(.8); gag('wish');
     const r = Math.random();
-    if (r < .3) { const n = pick([20, 30, 60]); a.o({ e: 'star', m: 'big', a: 'up' }); a.say(`Фонтан вернул ${n}!`); coins(n); Snd.play('buy'); fx('coin', 888, 100, 10, { vy: -60, g: 90, vx: 40 }); await a.hop(3); }
+    if (r < .3) { const n = pick([20, 30, 60]); a.o({ e: 'star', m: 'big', a: 'up' }); a.say(`Фонтан вернул ${n}!`); coins(n); Snd.play('buy'); fx('coin', FNT.x, FNT.y - 50, 10, { vy: -60, g: 90, vx: 40 }); await a.hop(3); }
     else if (r < .55) { const f = pick(['chili', 'giant', 'tiny', 'helium', 'disco', 'cake']); S.food[f] = (S.food[f] || 0) + 1; toast('Подарок: ' + FOOD[f].n, src(foodSprite(f))); a.o({ e: 'heart', m: 'open', a: 'up' }); a.say('Он меня услышал!'); await a.hop(2); }
     else if (r < .78) { a.o({ e: 'wow', m: 'o' }); Snd.play('splash'); fx('drop', P.x, P.y - 30, 26, { vy: 40, vx: 40, w: 14, g: 100 }); await a.w(.4); a.o({ e: 'blink', m: 'wavy' }); a.say('Он в меня плюнул.'); stat('clean', 10); await a.w(1.8); }
-    else { const f = a.prop({ y: 131, z: 0, draw(k) { k.drawImage(petSprite('kvakich', { e: 'smug', m: 'cat', a: 'wave' }, { hat: 'crown' }), 888 - PCX, 118 - PBY - Math.round(this.z)); } }); f.y = 127; await a.t(.5, t => { f.z = 34 * t; }); a.o({ e: 'wow', m: 'o' }); await a.w(1); a.say('Принц просит не кидаться'); await a.w(1.6); await a.t(.4, t => { f.z = 34 * (1 - t); }); Snd.play('splash'); }
+    else { const f = a.prop({ y: FNT.y + 5, z: 0, draw(k) { k.drawImage(petSprite('kvakich', { e: 'smug', m: 'cat', a: 'wave' }, { hat: 'crown' }), FNT.x + 26 - PCX, FNT.y - 6 - PBY - Math.round(this.z) + 20); } }); await a.t(.5, t => { f.z = 34 * t; }); a.o({ e: 'wow', m: 'o' }); await a.w(1); a.say('Принц просит не кидаться'); await a.w(1.6); await a.t(.4, t => { f.z = 34 * (1 - t); }); Snd.play('splash'); }
     stat('happy', 6);
   }).then(() => { if (scene === 'town') P.busy = true; });
 }

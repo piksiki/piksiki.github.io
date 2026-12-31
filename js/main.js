@@ -27,7 +27,7 @@ view.addEventListener('pointerdown', e => {
   Snd.init(); if (!S || !S.pet || !$('#modal').hidden) return; const [x, y] = posOf(e); mouse = [x, y]; try { view.setPointerCapture(e.pointerId); } catch (_) { /* не критично */ } ptr = { x, y, x0: x, y0: y, t: T, mv: 0 };
   if (scene === 'game') return game && !game.ended && game.down(x, y, e.pointerId, e.pointerType);
   if (scene === 'shop') return Shop.tap(x, y);
-  if (scene === 'town') { const wx = x + cam; const f = friends.find(f => Math.abs(f.x - wx) < 18 && y < f.y + 3 && y > f.y - 52); if (P.lock) return; if (Math.abs(wx - P.x) < 16 && y < P.y + 3 && y > P.y - 48) { Snd.play('pet'); fx('heart', P.x, P.y - 44, 3); return say(pick(['Гуляем!', 'Туда! Нет, туда!', 'Ножки идут сами'])); } stopActs(); P.busy = true; P.speed = 90; const s = !f && y < 126 && SPOTS().find(s => { const h = SHOPS[s.k]; return h ? wx > h.x - 4 && wx < h.x + h.w + 4 : Math.abs(wx - s.x) < 36; }); if (f) { P.tx = clamp(f.x + (f.x > P.x ? -30 : 30), 12, TW - 12); P.ty = f.y; townWalk = { fr: f }; f.tx = null; f.t = 8; } else if (s) walkTo(s.k); else { closeSheet(true); P.busy = true; P.speed = 90; P.tx = clamp(wx, 12, TW - 12); P.ty = clamp(y, 130, 162); townWalk = null; Snd.play('tap'); } return; }
+  if (scene === 'town') { Town.held = { x, y, t: T }; return Town.tap(x * 2 + Cam.x, y * 2 + Cam.y); }
   if (edit) { const it = itemAt(x, y, true); if (it !== edit.sel) painting = false; edit.sel = it || null; if (it) { ptr.it = it; ptr.dx = it.x - x; ptr.dy = it.y - y; Snd.play('tap'); } renderSheet(); return; }
   if (bath) { ptr.b = 1; return; }
   if (bagP && !bagP.op && Math.abs(x - bagP.x) < 22 && y > bagP.y - 58 && y < bagP.y + 4) return openBag();
@@ -39,6 +39,7 @@ view.addEventListener('pointerdown', e => {
 });
 view.addEventListener('pointermove', e => {
   if (!S || !S.pet) return; const [x, y] = posOf(e), px = mouse[0], py = mouse[1]; mouse = [x, y]; if (scene === 'game') return game && !game.ended && game.move(x, y, e.pointerId);
+  if (scene === 'town') { if (Town.held) { Town.held.x = x; Town.held.y = y; } return; }
   if (scene === 'shop') { if (Shop.k === 'market') Market.move(x, y); return; }
   if (scene === 'home' && bath && !bath.done) { if (onPet(x, y, 10)) { const d = Math.hypot(x - px, y - py); if (d > .6 && d < 60) { addFoam(x + rnd(-4, 4), y + rnd(-4, 4), Math.min(2.4, d * .16)); if (Math.random() < .25) { Snd.play('rub'); fx('bubs', x, y, 1, { vy: -14 }); } } } return; }
   if (!ptr) { if (scene === 'home') view.style.cursor = bath ? 'none' : edit ? 'move' : onPet(x, y) ? 'grab' : itemAt(x, y) ? 'pointer' : 'default'; return; }
@@ -48,6 +49,7 @@ view.addEventListener('pointermove', e => {
   if (ptr.pet && S.pet.st > 0 && !S.pet.sleep && !P.lock) { if (ptr.y0 - y > 20 && y < P.y - petH() - 4) { P.stroking = false; grabPet(); return; } if (onPet(x, y, 10)) { ptr.str = 1; stroke(d); } }
 });
 const endPtr = e => {
+  Town.held = null;
   if (scene === 'game' && game && game.multi) { ptr = null; return game.up(e.pointerId); }
   if (!ptr) return; const p = ptr; ptr = null; if (scene === 'game') return game && !game.ended && game.up(); if (scene === 'shop' && Shop.k === 'market') return Market.up();
   if (P.grab) return dropPet(); if (edit) { if (p.moved) { ev('move'); p.it.wob = T; Snd.play('place'); save(); } return; } if (scene !== 'home') return;
@@ -60,12 +62,12 @@ const KM = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'upk', ArrowDown: 
 const axes = () => { keys.x = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0); keys.y = (held.has('downk') ? 1 : 0) - (held.has('upk') ? 1 : 0); };
 addEventListener('keydown', e => {
   if (e.target.matches('input,textarea')) { if (e.key === 'Enter' && e.target.id === 'pname') $('#mbox .acts:last-child .btn').click(); return; } if (e.key === 'Escape') { if (!$('#modal').hidden) return; return sheet ? closeSheet() : scene !== 'home' && $('#exit').click(); } if (!$('#modal').hidden) return;
-  const k = KM[e.code]; if (k) { if (e.target.closest('#sbody,#stabs')) return; e.preventDefault(); if (!held.has(k) && scene === 'game' && game && !game.ended) game.key(k); held.add(k); axes(); } else if ((e.code === 'Space' || e.key === 'Enter') && !e.target.closest('button')) { e.preventDefault(); if (e.repeat) return; Snd.init(); if (scene === 'game' && game && !game.ended) game.key('ok'); else if (scene === 'home') poke(); }
+  const k = KM[e.code]; if (k) { if (e.target.closest('#sbody,#stabs')) return; e.preventDefault(); if (!held.has(k) && scene === 'game' && game && !game.ended) game.key(k); held.add(k); axes(); } else if ((e.code === 'Space' || e.key === 'Enter') && !e.target.closest('button')) { e.preventDefault(); if (e.repeat) return; Snd.init(); if (scene === 'game' && game && !game.ended) game.key('ok'); else if (worldNow()) worldNow().key(); else if (scene === 'home') poke(); }
 });
 addEventListener('keyup', e => { const k = KM[e.code]; if (k) { held.delete(k); axes(); } }); addEventListener('blur', () => { held.clear(); axes(); });
-const hold = (id, k, tap) => { const b = $(id); b.addEventListener('pointerdown', () => { Snd.init(); if (scene === 'game' || scene === 'town') { held.add(k); axes(); if (scene === 'game' && game && !game.ended) game.key(k); } }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, () => { held.delete(k); axes(); })); b.addEventListener('click', () => { if (scene === 'home' || scene === 'shop') { Snd.play('tap'); tap(); } }); };
+const hold = (id, k, tap) => { const b = $(id); b.addEventListener('pointerdown', () => { Snd.init(); if (scene === 'game' || worldNow()) { held.add(k); axes(); if (scene === 'game' && game && !game.ended) game.key(k); } }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, () => { held.delete(k); axes(); })); b.addEventListener('click', () => { if ((scene === 'home' || scene === 'shop') && !worldNow()) { Snd.play('tap'); tap(); } }); };
 hold('#ba', 'left', () => { selI = (selI + 1) % ICONS.length; syncUI(); }); hold('#bc', 'right', () => { if (sheet) closeSheet(); selI = -1; syncUI(); });
-$('#bb').addEventListener('click', () => { Snd.init(); if (scene === 'game' && game && !game.ended) game.key('ok'); else if (scene === 'town') { const s = SPOTS().sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x))[0]; walkTo(s.k); } else if (scene === 'home') { if (selI >= 0) ICONS[selI][4](); else poke(); } });
+$('#bb').addEventListener('click', () => { Snd.init(); if (scene === 'game' && game && !game.ended) game.key('ok'); else if (worldNow()) worldNow().key(); else if (scene === 'home') { if (selI >= 0) ICONS[selI][4](); else poke(); } });
 $('#modal').addEventListener('pointerdown', () => Snd.init());
 
 /* мочалка и ладошка в комнате */
@@ -73,7 +75,7 @@ const SPONGE = make(20, 14, g => { g.p(q => q.rr(0, 2, 20, 11, '#ffe05c', 3)); [
 const HAND = make(16, 16, g => g.p(q => { q.rr(3, 6, 11, 9, '#ffe0c8', 3); [4, 7, 10].forEach((x, i) => q.rr(x, i === 1 ? 0 : 1, 3, 9, '#ffe0c8')); q.rr(0, 7, 5, 4, '#ffe0c8'); }));
 const draw0 = draw;
 draw = function () { const c = cx; draw0(); let s = null; if (scene === 'home' && S) { if (bath && !bath.done) s = SPONGE; else if (P.stroking && ptr) s = HAND; } if (s) { const z = view.width / W; vx.drawImage(s, Math.round(mouse[0] - s.width / 2) * z, Math.round(mouse[1] - s.height / 2) * z, s.width * z, s.height * z); if (bath) { const f = Math.min(1, bath.f / 100); vx.fillStyle = INK; vx.fillRect(56 * z, 36 * z, 80 * z, 9 * z); vx.fillStyle = '#fff'; vx.fillRect(57 * z, 37 * z, 78 * z, 7 * z); vx.fillStyle = '#6cc4ff'; vx.fillRect(57 * z, 37 * z, Math.round(78 * f) * z, 7 * z); } }
-  const l = $('#labels'); if (l && !l.hidden) { const k = view.clientWidth / W, L = labelList(); [...l.children].forEach((b, i) => { const s = L[i]; if (!s) return; const x = s.x * k; b.style.left = x + 'px'; b.style.top = s.y * k + 'px'; b.style.visibility = x < 26 || x > view.clientWidth - 26 ? 'hidden' : ''; }); }
+  const l = $('#labels'); if (l && !l.hidden) { const k = view.clientWidth / W, L = labelList(); [...l.children].forEach((b, i) => { const s = L[i]; if (!s) return; const x = s.x * k; b.style.left = x + 'px'; b.style.top = s.y * k + 'px'; b.style.visibility = x < 26 || x > view.clientWidth - 26 || s.y < 6 || s.y > H - 10 || iris ? 'hidden' : ''; }); }
 };
 /* ---------- старт ---------- */
 function begin() {

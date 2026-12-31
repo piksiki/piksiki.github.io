@@ -16,14 +16,14 @@ const FRN = ['Незнакомцы', 'Знакомые', 'Приятели', 'Д
 function addFr(id, n) { const a = frLv(id); S.fr[id] = (S.fr[id] || 0) + n; const b = frLv(id); if (b > a) { toast(`${resOf(id).n}: теперь вы «${FRN[b]}»`, src(stickerSprite('p_' + resOf(id).sp))); Snd.play('win'); giveSticker('p_' + resOf(id).sp); if (b === 3) learn(); if (b === 5) coins(200); } }
 function learn() { const un = Object.keys(REC).filter(r => !S.rec.includes(r)); if (!un.length) return coins(40); const r = pick(un); S.rec.push(r); toast(`Новый рецепт в книге: ${FOOD[r].n}`, src(foodSprite(r))); }
 function spawnFriends() {
-  const ids = RES.map(r => r.id).sort(() => Math.random() - .5).slice(0, 5), xs = [300, 520, 810, 870, 975];
-  return ids.map((id, i) => ({ id, sp: resOf(id).sp, wear: resOf(id).wear, x: xs[i] + ri(-14, 14), y: ri(136, 158), tx: null, t: rnd(1, 4), hi: 0 }));
+  Town.build(); const at = [[20, 30], [33, 26], [23, 22], [40, 20], [28, 41], [36, 15], [14, 36], [44, 44], [20, 46], [48, 30]].sort(() => Math.random() - .5);
+  return RES.map(r => r.id).sort(() => Math.random() - .5).slice(0, 6).map((id, i) => { const x = at[i][0] * TL + 8, y = at[i][1] * TL + 11; return { id, sp: resOf(id).sp, wear: resOf(id).wear, x, y, hx: x, hy: y, k: 0, t: rnd(1, 4), hi: 0 }; });
 }
 /* просьбы: житель хочет конкретную вещь из кладовки */
 function askOf(id) { if (!S.ask[id]) { const f = pick(Object.keys(FOOD).filter(k => FOOD[k].t !== 'magic')); S.ask[id] = { f, r: 25 + FOOD[f].pr * 2 }; } return S.ask[id]; }
 function talkAnim(f, txt, me, heart) {
   return run(async a => {
-    P.k = Math.sign(f.x - P.x) || 1; f.tx = null; f.t = 9; f.k = -P.k; f.hi = T + 2.6; a.o({ e: 'happy', m: 'open', a: 'wave', k: P.k });
+    P.k = Math.sign(f.x - P.x) || 1; f.path = null; f.back = P.back = false; f.t = 9; f.k = -P.k; f.hi = T + 2.6; a.o({ e: 'happy', m: 'open', a: 'wave', k: P.k });
     if (me) { sayAt = null; a.say(me, 1.3); Snd.play('pet'); await a.w(1.3); }
     sayAt = [f.x, f.y - 50]; a.say(txt, 3); for (let i = 0; i < 6; i++) { Snd.tone(300 + resOf(f.id).sp.length * 40 + rnd(-80, 120), .05, 'square', .06); f.m = i % 2; await a.w(.13); } if (heart) fx('heart', (P.x + f.x) / 2, P.y - 36, heart, { w: 14 }); await a.w(2.1); sayAt = null;
   }).then(() => { sayAt = null; if (scene === 'town') P.busy = true; });
@@ -34,7 +34,7 @@ const Friend = {
   chat(id) { const f = talkTo, r = resOf(id); if (!f) return; const other = pick(RES.filter(x => x.id !== id)); const t = Math.random() < .35 ? pick([`${other.n} вчера приходил ко мне есть. Молча.`, `Как думаешь, ${other.n} любит меня или мои пироги?`, `${other.n} должен мне один носок.`, `Мы с ${other.n} не разговариваем. Уже час! Скучаю.`]) : pick(r.l); const c = S.chat[id] || 0, d = Date.now(); if (d - c > 2e4) { S.chat[id] = d; addFr(id, 3); stat('happy', 5); grow(5); } talkAnim(f, t, pick(['Как дела?', 'Чего нового?', 'Расскажи секрет!']), 2); renderSheet(); },
   gift(id, food) { if (!S.food[food]) return; S.food[food]--; if (!S.food[food]) delete S.food[food]; const r = resOf(id), l = r.love === food, f = talkTo; addFr(id, l ? 12 : 5); talkAnim(f, l ? 'Моё любимое!!! Откуда ты знаешь?!' : pick(['Это мне? Правда мне?', 'Съем прямо в упаковке!', 'Ты настоящий друг']), 'Это тебе!', l ? 10 : 4); if (Math.random() < (l ? .8 : .35)) { const n = ri(8, 25); coins(n); toast(`${r.n} дарит в ответ ${n} монет`); } Snd.play('yum'); openSheet('friend:' + id); },
   help(id) { const q = askOf(id), r = resOf(id); if (!S.food[q.f]) return toast(`Нужно: ${FOOD[q.f].n}. Есть в магазине или на своей кухне`); S.food[q.f]--; if (!S.food[q.f]) delete S.food[q.f]; coins(q.r); addFr(id, 9); delete S.ask[id]; ev('help'); talkAnim(talkTo, `Ты меня спас! ${r.n} этого не забудет!`, 'Доставка!', 8); if (Math.random() < .4) giveSticker(); Snd.play('win'); renderSheet(); },
-  invite(id) { if (frLv(id) < 1) return toast('Сначала познакомьтесь поближе: нужен уровень «Знакомые»'); S.guest = id; closeSheet(true); townWalk = null; scene = ''; stopActs(); S.room = 'living'; P.x = 60; goHome('living'); Snd.play('open'); guestVisit(id); }
+  invite(id) { if (frLv(id) < 1) return toast('Сначала познакомьтесь поближе: нужен уровень «Знакомые»'); S.guest = id; closeSheet(true); scene = ''; stopActs(); S.room = 'living'; P.x = 60; goHome('living'); Snd.play('open'); guestVisit(id); }
 };
 let guest = null;
 function guestVisit(id) {

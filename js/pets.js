@@ -277,9 +277,9 @@ function drawPet(id, p = {}, wear = {}, dye) {
   const W = c => WEAR[wear[c]];
   const hatTop = { ...A, top: A.top - (s.topUp || 0) + (s.topUp ? 0 : 1) };
 
-  if (W('back')) W('back').d(g, A);
-  if (s.behind) g.p(q => s.behind(q, A, C));
-  if (s.tail) g.p(q => s.tail(q, A, C));
+  /* p.b: вид со спины, хвост и рюкзак оказываются спереди */
+  const rear = () => { if (s.behind) g.p(q => s.behind(q, A, C)); if (s.tail) g.p(q => s.tail(q, A, C)); if (W('back')) W('back').d(g, A); };
+  if (!p.b) { if (W('back')) W('back').d(g, A); if (s.behind) g.p(q => s.behind(q, A, C)); if (s.tail) g.p(q => s.tail(q, A, C)); }
   /* ноги */
   if (!s.noleg) {
     const fx = s.body ? Math.max(4, bw * .55) : hw * .45, fc = s.foot || C.main;
@@ -309,7 +309,7 @@ function drawPet(id, p = {}, wear = {}, dye) {
   if (s.body) {
     g.p(q => {
       q.e(cx, by - leg - bh + 2 + sq * .5, bw, bh, C.main);
-      q.on(k => s.bmark ? s.bmark(k, A, C) : k.e(cx, by - leg - bh + 4, bw - 4, bh - 2, C.light));
+      if (!p.b) q.on(k => s.bmark ? s.bmark(k, A, C) : k.e(cx, by - leg - bh + 4, bw - 4, bh - 2, C.light));
     });
   }
   if (p.l === 3) [-1, 1].forEach(d => A['f' + d] && g.p(q => q.e(...A['f' + d])));
@@ -318,10 +318,11 @@ function drawPet(id, p = {}, wear = {}, dye) {
   g.p(q => {
     if (s.ears) s.ears(q, A, C);
     q.e(cx, hy, hw, hh, C.main);
-    if (s.mark) q.on(k => s.mark(k, A, C));
+    if (s.mark && !p.b) q.on(k => s.mark(k, A, C));
     q.on(k => { k.r(cx - hw + 4, A.top + 4, 2, 2, lt(C.main, .85)); });
   });
   if (W('neck') && !s.body) W('neck').d(g, { ...A, neck: A.neck - 3 });
+  if (p.b) { if (W('hat')) W('hat').d(g, hatTop); rear(); return g.cv(); }
   /* лицо */
   const kind = p.e || 'open', pal = { X: INK, W: '#ffffff', C: s.eye, b: '#8fd0ff', R: '#ff4f86', Y: '#ffc52e' };
   [-1, 1].forEach(d => {
@@ -348,7 +349,7 @@ function drawPet(id, p = {}, wear = {}, dye) {
 }
 const _pets = new Map();
 function petSprite(id, p, wear, dye) {
-  const k = [id, p.e, p.m, p.a, p.l, p.s, p.k, p.w, p.red, dye === 'rainbow' ? p.rb : dye, wear && [wear.hat, wear.eyes, wear.neck, wear.back, wear.make]].join('|');
+  const k = [id, p.e, p.m, p.a, p.l, p.s, p.k, p.w, p.b, p.red, dye === 'rainbow' ? p.rb : dye, wear && [wear.hat, wear.eyes, wear.neck, wear.back, wear.make]].join('|');
   let c = _pets.get(k);
   if (!c) {
     if (_pets.size > 900) _pets.clear();

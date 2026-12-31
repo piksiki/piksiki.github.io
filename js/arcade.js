@@ -6,7 +6,7 @@ function tools(list) { const e = $('#tools'); e.replaceChildren(); e.hidden = !l
 function endGame(to) {
   if (game && game.leave) game.leave(); game = null; tools(null); hud(null); sayAt = null; hideSay(); parts = []; stopActs(); to = to || gameFrom; P.z = 0; $('#ban').hidden = true;
   if (to === 'arcade') { scene = 'shop'; shopK = 'arcade'; Shop.enter('arcade'); P.busy = true; openSheet('arcade'); }
-  else if (to === 'town') { scene = 'town'; P.busy = true; P.y = 134; P.x = clamp(P.x, 20, TW - 20); Snd.setSong('town'); closeSheet(true); }
+  else if (to === 'town') { scene = 'town'; P.busy = true; { const l = Town.last; Town.arrive(); if (l) { P.x = l[0]; P.y = l[1]; Town.cam(P); } } Snd.setSong('town'); closeSheet(true); }
   else { scene = 'home'; P.x = 96; P.y = 148; Snd.setSong('home'); closeSheet(true); }
   gameFrom = 'home'; syncUI(); refresh();
 }

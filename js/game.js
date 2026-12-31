@@ -65,10 +65,10 @@ const view = $('#scene'), vx = view.getContext('2d');
 const buf = newCanvas(W, H), cx = buf.getContext('2d');
 /* крупный холст для карт и подземелий: вдвое подробнее */
 const hbuf = newCanvas(W * 2, H * 2), hx = hbuf.getContext('2d');
-const isHi = () => scene === 'game' && game && game.hi || scene === 'shop' && Shop.k === 'market' && Market.at === 'map';
+const isHi = () => scene === 'game' && game && game.hi || !!worldNow();
 const dark = newCanvas(W, H), dx = dark.getContext('2d');
 cx.imageSmoothingEnabled = false;
-let T = 0, scene = 'home', shopK = null, cam = 0, edit = null, game = null, shake = 0, flash = 0;
+let T = 0, scene = 'home', shopK = null, edit = null, game = null, shake = 0, flash = 0;
 const tod = () => skyPal(new Date().getHours())[2];
 
 /* ---------- питомец-актёр ---------- */
@@ -126,7 +126,7 @@ function hideSay() { sayT = 0; $('#say').hidden = true; }
 let sayAt = null;
 function placeSay() {
   const e = $('#say'); if (e.hidden) return;
-  const k = view.clientWidth / W, px = (sayAt ? sayAt[0] : P.x) - (scene === 'town' ? cam : 0), py = sayAt ? sayAt[1] : head() + P.oy - 12;
+  const k = view.clientWidth / W, wl = worldNow(), m = wl && wl.me(), px = wl ? ((sayAt ? sayAt[0] : m.x) - Cam.x) / 2 : sayAt ? sayAt[0] : P.x, py = wl ? ((sayAt ? sayAt[1] : m.y - petH() - 6) - Cam.y) / 2 - 3 : sayAt ? sayAt[1] : head() + P.oy - 12;
   const w = e.offsetWidth, h = e.offsetHeight;
   e.style.transform = `translate(${Math.round(clamp(px * k - w / 2, 6, view.clientWidth - w - 6))}px,${Math.round(clamp(py * k - h, 38, view.clientHeight - h - 6))}px)`;
 }
@@ -389,30 +389,29 @@ function goHome(room) {
   if (P.lock) return;
   if (!S.pet.sleep) stopActs();
   scene = 'home'; if (room) S.room = room; edit = edit && { sel: null }; parts = []; P.falling = P.grab = false; P.z = 0; friends = [];
-  P.x = clamp(P.x, 30, 160); if (P.x > W) P.x = 96; P.y = clamp(P.y, 136, 158); Snd.setSong(S.pet.sleep ? 'night' : 'home'); syncUI();
+  P.x = clamp(P.x, 30, 160); if (P.x > W) P.x = 96; P.y = clamp(P.y, 136, 158); Snd.setSong(S.pet.sleep ? 'night' : 'home'); syncUI(); if (!sheet) renderSheet(true);
   if (S.pet.sleep) { P.inBed = null; sleepNow(); }
 }
 function nextRoom(d) { if (P.lock || bath) return; Snd.play('tap'); goHome(ROOMS[(ROOMS.indexOf(S.room) + d + ROOMS.length) % ROOMS.length]); }
-let friends = [], townWalk = null;
+let friends = [];
 function goTown() {
   if (P.lock) return;
   if (S.pet.st === 0) return toast('Сначала вылупиться, потом гулять');
   if (S.pet.sleep) return toast('Тсс, питомец спит');
-  stopActs(); scene = 'town'; edit = null; parts = []; P.x = 58; P.y = 134; P.z = 0; P.busy = true; townWalk = null; Snd.setSong('town');
+  stopActs(); scene = 'town'; edit = null; parts = []; P.z = 0; P.busy = true; Town.arrive(); banner('Пиксибург'); Snd.setSong('town');
   friends = spawnFriends(); guest = null; S.guest = null;
-  syncUI(); ev('town'); say(pick(['Гуляем!', 'Город! Запахи! Витрины!', 'Купишь что-нибудь? Мне. Всё.']));
+  syncUI(); if (!sheet) renderSheet(true); ev('town'); say(pick(['Гуляем!', 'Город! Запахи! Витрины!', 'Купишь что-нибудь? Мне. Всё.']));
 }
-const SPOTS = () => [{ k: 'home', x: 55, n: 'Домой' }, ...Object.keys(SHOPS).map(k => ({ k, x: SHOPS[k].x + SHOPS[k].w - 16, n: SHOPS[k].n })), { k: 'fountain', x: 888, n: 'Фонтан желаний' }, { k: 'portal', x: 1050, n: 'Пикси-квест' }];
 function enterShop(k) {
   stopActs(); scene = 'shop'; shopK = k; P.x = 40; P.y = 150; P.busy = true; parts = []; Snd.play('open'); syncUI();
-  Shop.enter(k); say(k === 'market' ? 'Это карта магазина. В какой отдел идём?' : pick(SHOPS[k].hi), 3.5); openSheet(k === 'arcade' ? 'arcade' : k === 'market' ? 'market' : 'shop:' + k);
+  Shop.enter(k); say(k === 'market' ? 'Сколько вкусного! К какой полке идём?' : pick(SHOPS[k].hi), 3.5); if (k === 'market') Market.side(); else openSheet(k === 'arcade' ? 'arcade' : 'shop:' + k);
 }
-function leaveShop() { if (Shop.lock) return; const s = SHOPS[shopK]; stopActs(); Shop.leave(); sayAt = null; hideSay(); scene = 'town'; P.x = s.x + s.w - 16; P.y = 134; P.busy = true; P.o = {}; Snd.play('close'); trying = null; closeSheet(true); Snd.setSong('town'); syncUI(); }
+function leaveShop() { if (Shop.lock) return; stopActs(); Shop.leave(); sayAt = null; hideSay(); scene = 'town'; P.busy = true; Town.arrive(shopK); P.o = {}; Snd.play('close'); trying = null; closeSheet(true); Snd.setSong('town'); syncUI(); }
 
 /* ---------- обновление ---------- */
 function update(dt) {
   if (S && S.pet) wishTick(dt);
-  T += dt;
+  T += dt; irisTick(dt);
   for (const w of tweens.slice()) {
     if (w.my !== undefined && w.my !== tok) { tweens.splice(tweens.indexOf(w), 1); w.rej('cancel'); continue; }
     w.t += dt; const f = Math.min(1, w.t / w.d); let stop = false;
@@ -433,7 +432,7 @@ function update(dt) {
   } else if (!P.busy) P.k = 0;
   if (P.falling) { P.vz += 420 * dt; P.z -= P.vz * dt; if (P.z <= 0) landPet(); }
   if (scene === 'game') game && game.update(dt);
-  else if (scene === 'town') updTown(dt);
+  else if (scene === 'town') Town.update(dt);
   else if (scene === 'home') updHome(dt);
   else if (scene === 'shop') Shop.update(dt);
   if (S.pet.st < 4 && S.pet.gp >= NEED[S.pet.st] && scene === 'home' && !P.busy && !edit && !S.pet.sleep && $('#modal').hidden) evolve();
@@ -456,23 +455,6 @@ function updHome(dt) {
     else if (p.happy > 40 && !p.sick) run(async a => { const m = ri(0, 3); if (m === 0) { a.o({ e: 'happy', m: 'open', a: 'up' }); await a.hop(2, 7); } else if (m === 1) { for (const k of [-1, 0, 1, 0]) { P.k = k; await a.w(.4); } } else if (m === 2) { a.o({ l: 3, e: 'open', m: 'cat' }); await a.w(2.4); } else { a.o({ e: 'wink', a: 'wave', m: 'tongue' }); await a.w(1); } });
   }
 }
-function updTown(dt) {
-  if (keys.x || keys.y) { P.tx = null; townWalk = null; P.x = clamp(P.x + keys.x * 80 * dt, 12, TW - 12); P.y = clamp(P.y + keys.y * 40 * dt, 130, 162); P.walk = true; P.k = keys.x; }
-  cam += (clamp(P.x - W / 2, 0, TW - W) - cam) * Math.min(1, dt * 6);
-  if (townWalk && P.tx === null) {
-    const w = townWalk; townWalk = null;
-    if (w.k === 'home') { S.room = 'living'; P.x = 96; scene = ''; stopActs(); goHome('living'); Snd.play('open'); }
-    else if (w.k === 'fountain') wish(); else if (w.k === 'portal') Quest.menu(); else if (w.k === 'work') Craft.open(); else if (w.fr) greet(w.fr); else if (SHOPS[w.k]) enterShop(w.k);
-    return;
-  }
-  for (const f of friends) {
-    f.t -= dt; f.walk = false;
-    if (f.tx != null) { const d = f.tx - f.x; if (Math.abs(d) < 1) f.tx = null; else { f.x += Math.sign(d) * 18 * dt; f.k = Math.sign(d); f.walk = true; } }
-    else { f.k = 0; if (f.t < 0) { f.t = rnd(2, 6); f.tx = clamp(f.x + rnd(-40, 40), 240, TW - 20); } }
-  }
-  if (isWinter() && Math.random() < dt * 7) fx('flake', cam + rnd(0, W), -4, 1, { vy: 20, vx: 4, life: 8, sway: 14 });
-}
-
 /* ---------- рисование ---------- */
 const shadowCv = {};
 function shadow(c, x, y, r) {
@@ -492,7 +474,7 @@ let trying = null; // примерка в магазине
 function curWear() { const w = S.pet.wear; if (!trying || trying.dye) return w; const o = WEAR[trying.id]; return o.c === 'make' ? { ...w, make: [...new Set([...w.make, trying.id])] } : { ...w, [o.c]: trying.id }; }
 function petFrame() {
   const o = P.o, md = mood(), bl = (T % 3.7) < .13;
-  const fr = { e: o.e || (bl ? 'blink' : md.e), m: o.m || md.m, a: o.a, l: o.l ?? (P.walk ? 1 + (Math.floor(T * (P.speed > 60 ? 14 : 7)) % 2) : 0), s: o.s ?? (P.walk ? 0 : Math.floor(T * 1.7) % 2), k: o.k ?? P.k, w: Math.floor(T * 2.2) % 4 === 0 ? 1 : 0, red: o.red, rb: Math.floor(T * 5) % 6 };
+  const fr = { e: o.e || (bl ? 'blink' : md.e), m: o.m || md.m, a: o.a, l: o.l ?? (P.walk ? 1 + (Math.floor(T * (P.speed > 60 ? 14 : 7)) % 2) : 0), s: o.s ?? (P.walk ? 0 : Math.floor(T * 1.7) % 2), k: o.k ?? P.k, b: P.back && scene === 'town' && !o.e ? 1 : 0, w: Math.floor(T * 2.2) % 4 === 0 ? 1 : 0, red: o.red, rb: Math.floor(T * 5) % 6 };
   if (P.grab || P.falling) Object.assign(fr, { e: 'wow', m: 'o', a: 'up', l: 1 + Math.floor(T * 10) % 2 });
   const dye = trying && trying.dye ? trying.dye : P.rain ? 'rainbow' : S.pet.dye;
   return petSprite(P.form || S.pet.sp, fr, curWear(), dye);
@@ -572,21 +554,12 @@ function drawEdit(c, R) {
   for (let i = -2; i < r.w + 2; i++) if ((i + d) % 4 < 2) { c.fillRect(r.x + i, r.y - 2, 1, 1); c.fillRect(r.x + i, r.y + r.h + 1, 1, 1); }
   for (let i = -2; i < r.h + 2; i++) if ((i + d) % 4 < 2) { c.fillRect(r.x - 2, r.y + i, 1, 1); c.fillRect(r.x + r.w + 1, r.y + i, 1, 1); }
 }
-function drawTown(c) {
-  const x0 = Math.round(cam); c.drawImage(townBg(tod()), x0, 0, W, H, 0, 0, W, H);
-  c.save(); c.translate(-x0, 0);
-  const z = [[128, () => { const s = fountain(Math.floor(T * 6) % 3); c.drawImage(s, 858, 130 - s.height); }], [123, () => { const s = portalSprite(Math.floor(T * 7) % 9); c.drawImage(s, 1021, 125 - s.height); }]];
-  friends.forEach(f => z.push([f.y, () => { shadow(c, f.x, f.y, 12); c.drawImage(petSprite(f.sp, { l: f.walk ? 1 + Math.floor(T * 6) % 2 : 0, s: Math.floor(T * 1.5 + f.x) % 2, k: f.k, e: f.hi > T ? 'happy' : undefined, m: f.hi > T ? 'open' : undefined, a: f.hi > T ? 'up' : undefined, w: Math.floor(T * 2) % 3 === 0 }, f.wear), Math.round(f.x) - PCX, Math.round(f.y) - PBY); }]));
-  z.push([P.y, () => drawPetAt(c)]); props.forEach(p => z.push([p.y, () => p.draw(c)]));
-  z.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
-  drawParts(c); c.restore();
-}
 let draw = function () {
   const c = cx; c.imageSmoothingEnabled = false;
-  const hi = S && S.pet && isHi(); if (hi) { hx.imageSmoothingEnabled = false; if (scene === 'shop') { Market.drawMap(hx); } else game.draw(hx); }
+  const hi = S && S.pet && isHi(); if (hi) { hx.imageSmoothingEnabled = false; const w = worldNow(); if (w) w.draw(hx); else game.draw(hx); irisDraw(hx, VW, VH); }
   else if (S && S.pet) {
-    if (scene === 'home') drawHome(c); else if (scene === 'town') drawTown(c); else if (scene === 'shop') Shop.draw(c); else if (scene === 'game' && game) game.draw(c);
-    if (P.glass) P.glass(c);
+    if (scene === 'home') drawHome(c); else if (scene === 'shop') Shop.draw(c); else if (scene === 'game' && game) game.draw(c);
+    irisDraw(c, W, H); if (P.glass) P.glass(c);
     if (flash > 0) { c.globalAlpha = Math.min(1, flash); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   } else c.drawImage(roomBg('meadow', '', true, tod()), 0, 0);
   vx.imageSmoothingEnabled = false;
