@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пиксики</title>
+<meta name="description" content="Пиксельный питомец в браузере: растите, наряжайте, обставляйте дом и смотрите, что он вытворит.">
+<meta name="theme-color" content="#b6e3f8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Handjet:wght@400..700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="app">
+  <section id="dev" aria-label="Игра">
+    <header id="top">
+      <h1 id="who">Пиксики</h1>
+      <span id="coins" aria-label="Монеты"><img id="coinimg" alt=""><b id="coinn">0</b></span>
+      <button id="snd" type="button" aria-label="Звук"></button>
+    </header>
+    <div id="meters" aria-label="Состояние питомца"></div>
+    <nav id="ictop" class="icons" aria-label="Уход"></nav>
+    <div id="screen">
+      <canvas id="scene" aria-label="Комната питомца. Погладьте, потрогайте или поднимите его."></canvas>
+      <div id="say" hidden></div>
+      <div id="toast" role="status" aria-live="polite"></div>
+      <div id="rooms"><button id="rl" type="button" aria-label="Предыдущая комната"></button><span id="rn"></span><button id="rr" type="button" aria-label="Следующая комната"></button></div>
+      <div id="ban" hidden></div>
+      <div id="hud" hidden></div>
+      <div id="tools" hidden></div>
+      <button id="exit" type="button" hidden>Выйти</button>
+    </div>
+    <nav id="icbot" class="icons" aria-label="Дом и город"></nav>
+    <div id="abc"><button id="ba" type="button" aria-label="Кнопка А: влево или следующая иконка">A</button><button id="bb" type="button" aria-label="Кнопка Б: выбрать">B</button><button id="bc" type="button" aria-label="Кнопка С: вправо или назад">C</button></div>
+  </section>
+  <section id="side" aria-label="Панель">
+    <header id="shead"><h2 id="stitle"></h2><button id="sclose" type="button" aria-label="Закрыть панель"></button></header>
+    <div id="stabs" role="tablist"></div>
+    <div id="sbody"></div>
+  </section>
+</main>
+<div id="modal" hidden><div id="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle"></div></div>
+<noscript>Для игры нужен включённый JavaScript.</noscript>
+<script src="js/px.js"></script>
+<script src="js/skin.js"></script>
+<script src="js/pets.js"></script>
+<script src="js/items.js"></script>
+<script src="js/town.js"></script>
+<script src="js/game.js"></script>
+<script src="js/gags.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/cook.js"></script>
+<script src="js/craft.js"></script>
+<script src="js/quest.js"></script>
+<script src="js/people.js"></script>
+<script src="js/arcade.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
