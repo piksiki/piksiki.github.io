@@ -39,12 +39,11 @@ function shopBg(k) {
   if (k !== 'arcade') { [[10, 26], [150, 26]].forEach(([a, b]) => wallWindow(x, a, b)); }
   for (let i = 0; i < 24; i++) { const c = s.aw[i % 2]; q.r(i * 8, 0, 8, 7, c); q.e(i * 8 + 4, 7, 4, 3.4, dk(c, .06)); }
   const [w1, w2] = z0.wood; [[4, 58], [130, 58]].forEach(([a, w]) => { q.p(z => z.rr(a, 72, w, 38, w1, 1)); q.r(a + 3, 75, w - 6, 15, dk(w2, .12)); q.r(a + 3, 93, w - 6, 14, dk(w2, .12)); });
-  q.p(z => z.r(66, 24, 60, 4, w1));
   rugEl(q, 96, 152, 66, 15, z0.rug); q.p(z => z.r(64, 98, 64, 26, s.roof)); for (let i = 0; i < 8; i++) q.r(67 + i * 8, 104, 4, 17, lt(s.roof, .3)); q.p(z => z.rr(60, 93, 72, 7, '#fff8ec')); q.on(z => { for (let i = 0; i < 7; i++) z.a(65 + i * 9, 95, ['R.R', 'RRR', '.R.'], { R: lt(s.roof, .35) }); });
   x.drawImage(q.cv(), 0, 0);
   const pool = k === 'furn' ? ['cactus', 'flowers', 'teddy', 'lampS', 'duck', 'ball', 'cakeS', 'gnome'].map(i => furnSprite(i)) : k === 'boutique' ? Object.keys(WEAR).filter(i => WEAR[i].c === 'hat').map(wearIcon) : k === 'salon' ? Object.keys(DYES).map(dyeIcon) : ['ball', 'duck', 'teddy', 'letters', 'cakeS', 'gnome'].map(i => furnSprite(i));
-  let i = 0; [[8, 91, 50], [8, 108, 50], [134, 91, 50], [134, 108, 50], [68, 25, 56]].forEach(([a, y, w]) => { let p = a; for (let n = 0; n < 9; n++) { const sp = pool[(i * 5 + 1) % pool.length]; i++; const h = Math.min(k === 'arcade' ? 14 : 16, sp.height), ww = Math.round(sp.width * h / sp.height); if (p + ww > a + w) break; x.drawImage(sp, p, y - h, ww, h); p += ww + 3; } });
-  const pl = furnSprite('plant1'); x.drawImage(pl, 0, 142 - pl.height); x.save(); x.translate(W, 0); x.scale(-1, 1); x.drawImage(pl, 0, 142 - pl.height); x.restore(); x.drawImage(KITTY, 103, 81);
+  let i = 0; [[8, 91, 50], [8, 108, 50], [134, 91, 50], [134, 108, 50]].forEach(([a, y, w]) => { let p = a; for (let n = 0; n < 9; n++) { const sp = pool[(i * 5 + 1) % pool.length]; i++; const h = Math.min(k === 'arcade' ? 14 : 16, sp.height), ww = Math.round(sp.width * h / sp.height); if (p + ww > a + w) break; x.drawImage(sp, p, y - h, ww, h); p += ww + 3; } });
+  const pl = furnSprite('plant1'); x.drawImage(pl, 0, 142 - pl.height); x.save(); x.translate(W, 0); x.scale(-1, 1); x.drawImage(pl, 0, 142 - pl.height); x.restore(); x.drawImage(KITTY, 103, 81); x.drawImage(signCv(k), 35, 9);
   return _shop[key] = o;
 }
 const isWinter = () => [11, 0, 1].includes(new Date().getMonth());

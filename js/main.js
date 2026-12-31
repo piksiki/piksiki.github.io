@@ -6,7 +6,7 @@ function layout() {
   let used = dev.offsetHeight - $('#screen').offsetHeight + 24; if (r) used += Math.max(230, innerHeight * .34);
   const k = Math.max(1, Math.min(aw / W, (innerHeight - used) / H, 4.4)), d = devicePixelRatio || 1, z = Math.max(2, Math.ceil((k * d - .02) / 2) * 2);
   view.width = W * z; view.height = H * z; view.style.width = Math.floor(W * k) + 'px'; view.style.height = Math.floor(H * k) + 'px'; dev.style.width = Math.floor(W * k) + fr + 8 + 'px'; $('#screen').style.width = Math.floor(W * k) + 'px';
-  document.documentElement.style.setProperty('--dh', dev.offsetHeight + 'px'); $('#side').style.maxWidth = wide ? '' : Math.max(330, Math.floor(W * k) + fr + 8) + 'px';
+  document.documentElement.style.setProperty('--dh', dev.offsetHeight + 'px'); $('#side').style.maxWidth = wide ? '' : Math.max(330, Math.floor(W * k) + fr + 8) + 'px'; logoFit();
 }
 const posOf = e => { const r = view.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
 let ptr = null, mouse = [-50, -50];
@@ -84,7 +84,7 @@ function begin() {
   if (S.pet.sleep) { if (S.pet.energy >= 100) wake(true); else sleepNow(); } else Snd.setSong('home'); if (h > .5 && S.pet.st) setTimeout(() => say(h > 8 ? 'Ты вернулся!!! Я считал пылинки!' : 'О! Я скучал!', 3), 600); if (S.pet.st) setTimeout(dropGift, 2500);
 }
 function boot(id) { noSave = true; stopActs(); if (game) endGame('home'); const d = load(id); noSave = false; if (!d) { if (S) regMine(S); return toast('Это сохранение не открылось'); } S = d; Prof.cur = id; if (!Prof.list.includes(id)) Prof.list.push(id); saveProf(); hideModal(); begin(); }
-buildUI(); layout(); addEventListener('resize', layout); if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+buildUI(); logos(); layout(); addEventListener('resize', layout); if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 if (Prof.cur && ls.get(SKEY(Prof.cur))) boot(Prof.cur); if (!S) { const o = Prof.list.find(i => load0(i)); if (o) boot(o); } if (!S) startScreen();
 addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
 let last = performance.now(), acc = 0;

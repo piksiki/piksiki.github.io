@@ -36,12 +36,12 @@ const PLATF = make(140, 16, g => { g.p(q => q.rr(0, 0, 140, 8, '#ffd23f', 2)); f
 const _mbg = {};
 function shopInterior(k) {
   if (k !== 'furn') return shopBg(k); const key = k + tod(); if (_mbg[key]) return _mbg[key];
-  const s = SHOPS[k], o = newCanvas(W, H), x = o.getContext('2d'), q = new G(W, H); x.drawImage(roomBg('mintdot', 'wood'), 0, 0); wallWindow(x, 80, 26);
+  const s = SHOPS[k], o = newCanvas(W, H), x = o.getContext('2d'), q = new G(W, H); x.drawImage(roomBg('mintdot', 'wood'), 0, 0); wallWindow(x, 80, 40);
   for (let i = 0; i < 24; i++) { const c = s.aw[i % 2]; q.r(i * 8, 0, 8, 7, c); q.e(i * 8 + 4, 7, 4, 3.4, dk(c, .06)); }
-  q.p(z => z.r(4, 44, 62, 3, WL)); q.p(z => z.r(4, 70, 62, 3, WL)); [8, 34, 60].forEach(a => { q.r(a, 47, 2, 4, WD); q.r(a, 73, 2, 4, WD); }); rugEl(q, 62, 146, 58, 14, ['#ff9e7a', '#fff4e2', '#ffcf8a']);
+  q.p(z => z.r(4, 48, 42, 3, WL)); q.p(z => z.r(4, 72, 42, 3, WL)); [8, 40].forEach(a => { q.r(a, 51, 2, 4, WD); q.r(a, 75, 2, 4, WD); }); rugEl(q, 62, 146, 58, 14, ['#ff9e7a', '#fff4e2', '#ffcf8a']);
   q.p(z => z.r(74, 82, 46, 32, '#6fb8e8')); for (let i = 0; i < 6; i++) q.r(77 + i * 7, 88, 4, 23, '#94d0f4'); q.p(z => z.r(71, 78, 52, 6, '#fff8ec'));
   q.p(z => z.r(132, 26, 60, 88, '#8a8aa8')); for (let y = 30; y < 112; y += 7) q.r(134, y, 58, 1, '#6a6590'); q.r(150, 100, 26, 4, '#ffd23f');
-  x.drawImage(q.cv(), 0, 0); let a = 8; ['cactus', 'duck', 'lampS'].forEach(i => { const sp = furnSprite(i); x.drawImage(sp, a, 45 - sp.height); a += 20; }); a = 8; ['flowers', 'gnome', 'ball'].forEach(i => { const sp = furnSprite(i); x.drawImage(sp, a, 71 - sp.height); a += 20; }); const pl = furnSprite('plant1'); x.drawImage(pl, 2, 122 - pl.height); x.drawImage(KITTY, 94, 66);
+  x.drawImage(q.cv(), 0, 0); let a = 8; ['cactus', 'duck'].forEach(i => { const sp = furnSprite(i); x.drawImage(sp, a, 49 - sp.height); a += 20; }); a = 8; ['flowers', 'gnome'].forEach(i => { const sp = furnSprite(i); x.drawImage(sp, a, 73 - sp.height); a += 20; }); const pl = furnSprite('plant1'); x.drawImage(pl, 2, 122 - pl.height); x.drawImage(KITTY, 94, 66); x.drawImage(signCv('furn'), 14, 4);
   return _mbg[key] = o;
 }
 const Shop = {
