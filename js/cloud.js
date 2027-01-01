@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- облако: один питомец на всех устройствах ---------- */
-/* ID проекта Firebase. Пусто: облако выключено, игра хранится только в браузере */
-const CLOUD = '';
+/* адрес проекта Supabase и его публичный ключ (sb_publishable_…, не секретный). Пусто: облако выключено, игра хранится только в браузере */
+const CLOUD = { url: '', key: '' };
 /* 256 слов: код питомца из четырёх байт превращается в четыре слова. Порядок не менять! */
 const CWORD = `котик пончик радуга облако ежик карамель звезда кнопка пирожок лисенок ракета варенье бантик сырник панда мармелад
 хомяк ватрушка комета зефир пингвин блинчик фонарик малина утенок вафля снежок леденец зайка кексик луна ириска
@@ -44,30 +44,28 @@ function qrEcc(D, k) {
 const qrPic = t => { const M = qrCode(t); if (!M) return ''; const n = M.length, c = newCanvas((n + 8) * 4, (n + 8) * 4), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = INK; M.forEach((r, j) => r.forEach((b, i) => { if (b) x.fillRect((i + 4) * 4, (j + 4) * 4, 4, 4); })); return c.toDataURL(); };
 
 /*
-  Питомец лежит в Firestore одним документом: s сохранение, d какое устройство писало, h последние отметки записей.
-  У каждого игрока в браузере есть записка: w код, k имя документа, rev какую версию видели последней,
+  Питомец лежит в Supabase одной строкой (см. supabase.sql): s сохранение, d какое устройство писало, h последние отметки записей.
+  У каждого игрока в браузере есть записка: w код, k имя строки, rev какую версию видели последней,
   ps сколько секунд наиграно с последней удачной отправки. Запись проходит, только если версия в облаке та же.
 */
 const Cloud = {
-  api: CLOUD && `https://firestore.googleapis.com/v1/projects/${CLOUD}/databases/(default)/documents`, st: '', at: 0, wait: 0, fly: null, last: 0, used: Date.now(),
+  api: CLOUD.url, pub: CLOUD.key, st: '', at: 0, wait: 0, fly: null, last: 0, used: Date.now(), byeT: 0,
   get on() { return !!this.api && !!(window.crypto && crypto.subtle); },
   get dev() { let d = ls.get('pixies-dev'); if (!d) { d = Math.random().toString(36).slice(2, 10); ls.set('pixies-dev', d); } return d; },
   meta(id = Prof.cur) { try { const m = JSON.parse(ls.get('pixies-cloud-' + id)); return m && /^[0-9a-f]{8}$/.test(m.w) ? m : null; } catch (e) { return null; } },
   put(m, id = Prof.cur) { ls.set('pixies-cloud-' + id, JSON.stringify(m)); }, drop(id = Prof.cur) { ls.del('pixies-cloud-' + id); },
   words: w => w.match(/../g).map(h => CWORD[parseInt(h, 16)]), link: w => `${location.origin}${location.pathname}#p${w}`,
   async key(w) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pixies:' + w)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 40); },
-  /* text/plain, чтобы браузер не слал лишний запрос и успевал отправить при закрытии */
-  async send(k, write, pre) {
-    const name = `${this.api.slice(this.api.indexOf('projects/'))}/pets/${k}`, body = JSON.stringify({ writes: [{ ...(write ? { update: { name, fields: Object.fromEntries(Object.entries(write).map(([a, b]) => [a, { stringValue: b }])) } } : { delete: name }), ...(pre ? { currentDocument: pre } : {}) }] });
-    const r = await fetch(this.api + ':commit', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, keepalive: body.length < 30000 || new Blob([body]).size < 62000 }); if (r.ok) return (await r.json()).writeResults[0].updateTime; const e = new Error('облако ' + r.status); e.old = [400, 404, 409, 412].includes(r.status); throw e;
-  },
-  async get(k) { const r = await fetch(`${this.api}/pets/${k}`, { cache: 'no-store' }); if (r.status === 404) return null; if (!r.ok) throw new Error('облако ' + r.status); const j = await r.json(), f = j.fields || {}, s = x => f[x] && f[x].stringValue || ''; return { rev: j.updateTime, s: s('s'), d: s('d'), h: s('h').split(',').filter(Boolean) }; },
+  async rpc(fn, args, bye) { const r = await fetch(`${this.api}/rest/v1/rpc/${fn}`, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', apikey: this.pub }, body: JSON.stringify(args), ...(bye ? { keepalive: true } : {}) }); if (!r.ok) throw new Error('облако ' + r.status); const t = await r.text(); return t ? JSON.parse(t) : null; },
+  /* bye: страницу закрывают, браузер дошлёт сам, но не больше 64 КБ */
+  async send(k, o, rev, bye) { const n = await this.rpc('pet_put', { k, ...o, r: rev || null }, bye && new Blob([JSON.stringify(o)]).size < 60000); if (n) return n; const e = new Error('в облаке другая версия'); e.old = true; throw e; },
+  async get(k) { const j = await this.rpc('pet_get', { k }); return j ? { rev: j.rev, s: j.s, d: j.d, h: j.h.split(',').filter(Boolean) } : null; },
   read(r) { try { const d = tidy(JSON.parse(r.s)); return d; } catch (e) { return null; } finally { if (S) regMine(S); } },
   state(s) { if (this.st === s) return; this.st = s; if (sheet === 'tasks' && tab.tasks === 'prof') renderSheet(); },
-  push() {
+  push(bye) {
     const id = Prof.cur, m = this.on && this.meta(); if (!m || noSave || !S || !S.pet) return Promise.resolve(); save(1);
     const sid = this.dev + Date.now().toString(36), h = [...(m.h || []), sid].slice(-30), sp = m.ps || 0; Object.assign(m, { sent: sid, sp }); this.put(m); this.wait = 0;
-    return this.fly = this.send(m.k, { s: JSON.stringify(S), d: this.dev, h: h.join() }, m.rev ? { updateTime: m.rev } : { exists: false }).then(rev => { const q = this.meta(id); if (q && q.w === m.w) { Object.assign(q, { rev, h, ps: Math.max(0, (q.ps || 0) - sp), sp: 0 }); this.put(q, id); } this.at = Date.now(); this.state('ok'); return true; }, e => { if (e.old && id === Prof.cur) return this.check(true); this.state('off'); });
+    return this.fly = this.send(m.k, { s: JSON.stringify(S), d: this.dev, h: h.join() }, m.rev, bye).then(rev => { const q = this.meta(id); if (q && q.w === m.w) { Object.assign(q, { rev, h, ps: Math.max(0, (q.ps || 0) - sp), sp: 0 }); this.put(q, id); } this.at = Date.now(); this.state('ok'); return true; }, e => { if (e.old && id === Prof.cur) return this.check(true); this.state('off'); });
   },
   /* live: узнали о чужой записи, пока играли здесь */
   async check(live) {
@@ -94,7 +92,7 @@ const Cloud = {
   /* считаем только живую игру: забытая открытой вкладка ничего не отправляет */
   tick(dt) { const m = this.api && !noSave && Date.now() - this.used < 60000 && this.meta(); if (!m) return; m.ps = (m.ps || 0) + dt; this.put(m); if ((this.wait += dt) >= 75) this.push(); },
   touch() { const n = Date.now(), idle = n - this.used > 60000; this.used = n; if (idle && this.api && S) this.back(); },
-  hide() { const m = this.api && this.meta(); if (m && m.ps > 0) this.push(); }, back() { if (Date.now() - this.last > 4000) this.check(); },
+  hide() { const m = this.api && this.meta(); if (m && m.ps > 0 && Date.now() - this.byeT > 1500) { this.byeT = Date.now(); this.push(true); } }, back() { if (Date.now() - this.last > 4000) this.check(); },
   /* окна */
   show() {
     const m = this.meta(); if (!m) return modal(`<h2>Один питомец везде</h2><div class="big">${img(uiCv('cloud'), 'style="height:84px;width:auto"')}</div><p>Играйте на телефоне и на компьютере с одним и тем же питомцем. Игра будет храниться в облаке.</p><p class="note">Открыть её сможет каждый, у кого есть код или слова.</p><p id="codeerr" role="alert"></p>`, [['Включить', () => { this.enable(); return false; }, 'pink'], ['У меня есть слова', () => { setTimeout(() => this.ask(), 0); }, 'mint'], ['Закрыть', () => {}, 'white']]);
@@ -103,9 +101,9 @@ const Cloud = {
   share(u) { const ok = () => toast('Ссылка скопирована'), no = () => toast('Не скопировалось. Введите слова'); if (matchMedia('(pointer:coarse)').matches && navigator.share) navigator.share({ title: 'Пиксики', url: u }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(u).then(ok, no); else no(); },
   async enable() {
     const w = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join(''), id = Prof.cur, err = m => { const e = $('#codeerr'); if (e) e.textContent = m; }; if (this.busy) return; this.busy = 1; err('Отправляю…');
-    try { const k = await this.key(w), sid = this.dev + Date.now().toString(36); save(1); const rev = await this.send(k, { s: JSON.stringify(S), d: this.dev, h: sid }, { exists: false }); this.put({ w, k, rev, h: [sid], ps: 0 }, id); this.at = Date.now(); this.state('ok'); Snd.play('win'); if (id === Prof.cur) this.show(); } catch (e) { err('Облако не отвечает. Игра цела, попробуйте позже'); } this.busy = 0;
+    try { const k = await this.key(w), sid = this.dev + Date.now().toString(36); save(1); const rev = await this.send(k, { s: JSON.stringify(S), d: this.dev, h: sid }); this.put({ w, k, rev, h: [sid], ps: 0 }, id); this.at = Date.now(); this.state('ok'); Snd.play('win'); if (id === Prof.cur) this.show(); } catch (e) { err('Облако не отвечает. Игра цела, попробуйте позже'); } this.busy = 0;
   },
-  forget() { modal(`<h2>Убрать из облака?</h2><p>Код и слова перестанут работать. Питомец останется на тех устройствах, где он уже живёт, но дальше у каждого будет своя игра.</p><p id="codeerr" role="alert"></p>`, [['Оставить', () => {}, 'mint'], ['Убрать', () => { const m = this.meta(); this.send(m.k, null).then(() => { this.drop(); this.state(''); hideModal(); toast('Питомец живёт только здесь'); renderSheet(); }, () => { const e = $('#codeerr'); if (e) e.textContent = 'Нет связи с облаком. Попробуйте ещё раз'; }); return false; }, 'white']]); },
+  forget() { modal(`<h2>Убрать из облака?</h2><p>Код и слова перестанут работать. Питомец останется на тех устройствах, где он уже живёт, но дальше у каждого будет своя игра.</p><p id="codeerr" role="alert"></p>`, [['Оставить', () => {}, 'mint'], ['Убрать', () => { const m = this.meta(); this.rpc('pet_del', { k: m.k }).then(() => { this.drop(); this.state(''); hideModal(); toast('Питомец живёт только здесь'); renderSheet(); }, () => { const e = $('#codeerr'); if (e) e.textContent = 'Нет связи с облаком. Попробуйте ещё раз'; }); return false; }, 'white']]); },
   parse(t) { const l = t.toLowerCase().replace(/ё/g, 'е').split(/[^а-я]+/).filter(Boolean); const x = l.find(a => !CWORD.includes(a)); if (x) return { e: `Не знаю слова «${esc(x)}»` }; if (l.length !== 4) return { e: 'Нужно четыре слова' }; return { w: l.map(a => CWORD.indexOf(a).toString(16).padStart(2, '0')).join('') }; },
   ask() {
     modal(`<h2>Позвать питомца</h2><label for="cwords">Четыре слова с другого устройства</label><input id="cwords" class="inp" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="котик пончик радуга облако"><p id="codeerr" role="alert"></p>`, [['Позвать', () => { const p = this.parse($('#cwords').value); if (p.e) $('#codeerr').innerHTML = p.e; else this.join(p.w); return false; }, 'pink'], ['Из файла', () => { setTimeout(() => pload0(), 0); }, 'white'], ['Отмена', () => { if (!S) setTimeout(() => startScreen(), 0); }, 'white']]);
