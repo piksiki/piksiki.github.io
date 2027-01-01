@@ -11,7 +11,8 @@ function layout() {
 const posOf = e => { const r = view.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
 let ptr = null, mouse = [-50, -50];
 const onPet = (x, y, m = 4) => S.pet && !P.hide && Math.abs(x - P.x) < 17 * Math.max(1, P.giant) + m && y > P.y - P.z + Math.min(0, P.oy) - (S.pet.st ? petH() : 32) * P.giant - m && y < P.y - P.z + P.oy + m;
-const itemAt = (x, y, all) => { const R = S.rooms[S.room], ord = { rug: 0, wall: 1, floor: 2, small: 3 }; return R.items.slice().sort((a, b) => ord[FURN[b.id].c] - ord[FURN[a.id].c] || b.y - a.y).find(i => { if (i.hide || !all && FURN[i.id].c === 'rug') return false; const r = itemRect(i); return x >= r.x - 1 && x <= r.x + r.w + 1 && y >= r.y - 1 && y <= r.y + r.h + 1; }); };
+const itemsAt = (x, y, all) => { const R = S.rooms[S.room], ord = { rug: 0, wall: 1, floor: 2, small: 3 }; return R.items.slice().sort((a, b) => ord[FURN[b.id].c] - ord[FURN[a.id].c] || b.y - a.y).filter(i => { if (i.hide || !all && FURN[i.id].c === 'rug') return false; const r = itemRect(i); return x >= r.x - 1 && x <= r.x + r.w + 1 && y >= r.y - 1 && y <= r.y + r.h + 1; }); };
+const itemAt = (x, y, all) => itemsAt(x, y, all)[0];
 function touchItem(it) {
   const o = FURN[it.id]; it.wob = T;
   if (o.live) return liveTouch(it);
@@ -30,7 +31,11 @@ view.addEventListener('pointerdown', e => {
   if (scene === 'game') return game && !game.ended && game.down(x, y, e.pointerId, e.pointerType);
   if (scene === 'shop') return Shop.tap(x, y);
   if (scene === 'town') { Town.held = { x, y, t: T }; return Town.tap(x * 2 + Cam.x, y * 2 + Cam.y); }
-  if (edit) { const it = itemAt(x, y, true); if (it !== edit.sel) painting = false; edit.sel = it || null; if (it) { ptr.it = it; ptr.dx = it.x - x; ptr.dy = it.y - y; Snd.play('tap'); } renderSheet(); return; }
+  if (edit) {
+    const s = edit.sel, g = gripsOf(s), h = g ? Grip.hit(g, x, y, e.pointerType) : -1; if (h >= 0) { Grip.start(g, h, x, y, s.s || 100, s.r || 0); ptr.grip = 1; return; }
+    /* нажали на выбранную ещё раз: если не потянут, возьмём ту, что под ней */
+    const L = itemsAt(x, y, true), old = L.includes(s), it = old ? s : L[0]; if (old) ptr.next = L[(L.indexOf(s) + 1) % L.length]; if (it !== s) painting = false; edit.sel = it || null; if (it) { ptr.it = it; ptr.dx = it.x - x; ptr.dy = it.y - y; Snd.play('tap'); } if (it !== s) renderSheet(); return;
+  }
   if (House.on) { ptr = null; return House.tap(x, y); } if (Swipe.on) { ptr = null; return; } if (bath) { ptr.b = 1; return; }
   if (Yard.down(x, y)) { ptr.yd = 1; return; }
   if (bagP && !bagP.op && Math.abs(x - bagP.x) < 22 && y > bagP.y - 58 && y < bagP.y + 4) return openBag();
@@ -48,12 +53,13 @@ view.addEventListener('pointermove', e => {
   if (scene === 'home' && bath && !bath.done) { if (onPet(x, y, 10)) { const d = Math.hypot(x - px, y - py); if (d > .6 && d < 60) { addFoam(x + rnd(-4, 4), y + rnd(-4, 4), Math.min(2.4, d * .16)); if (Math.random() < .25) { Snd.play('rub'); fx('bubs', x, y, 1, { vy: -14 }); } } } return; }
   if (House.on) { view.style.cursor = House.hover(x, y) ? 'pointer' : 'default'; return; } if (ptr && ptr.yd) return Yard.move(x, y);
   if (ptr && ptr.sw) { const n = performance.now(); if (n - ptr.st > 16) { ptr.vx = (x - ptr.x) / (n - ptr.st) * 1000; ptr.st = n; ptr.x = x; } return Swipe.move(x - ptr.x0); }
-  if (!ptr) { if (scene === 'home') view.style.cursor = Yard.mode === 'can' && S.room === 'yard' ? 'none' : bath ? 'none' : edit ? 'move' : onPet(x, y) ? 'grab' : itemAt(x, y) ? 'pointer' : 'default'; return; }
+  if (!ptr) { if (scene === 'home') view.style.cursor = Yard.mode === 'can' && S.room === 'yard' ? 'none' : bath ? 'none' : edit ? gripsOf(edit.sel) && Grip.cur(gripsOf(edit.sel), x, y) || (itemAt(x, y, true) ? 'move' : 'default') : onPet(x, y) ? 'grab' : itemAt(x, y) ? 'pointer' : 'default'; return; }
   if (ptr.ball) return ballMove(x, y);
   const d = Math.hypot(x - ptr.x, y - ptr.y); ptr.mv += d; ptr.x = x; ptr.y = y;
   /* повели пальцем вбок: листаем комнаты */
   if (ptr.tap && Math.abs(x - ptr.x0) > 12 && Math.abs(x - ptr.x0) > Math.abs(y - ptr.y0) * 1.7 && Swipe.start()) { ptr.sw = 1; ptr.st = performance.now(); ptr.vx = 0; return Swipe.move(x - ptr.x0); }
-  if (edit && ptr.it) { const it = ptr.it, o = FURN[it.id], c = o.c; ptr.moved = ptr.mv > 3; if (!ptr.moved) return; it.x = Math.round(clamp(x + ptr.dx, 6, W - 6)); const ny = y + ptr.dy; it.y = Math.round(c === 'wall' ? clamp(ny, o.h + 6, FY + 6) : c === 'floor' ? clamp(ny, FY + 4, H - 1) : c === 'rug' ? clamp(ny, FY + 14, H - 1) : clamp(ny, 46, H - 1)); return; }
+  if (edit && ptr.grip && edit.sel) { const i = edit.sel, [s, r] = Grip.pull(x, y); itSet(i, s, r); slSet('s', i.s || 100); slSet('r', i.r || 0); return; }
+  if (edit && ptr.it) { const it = ptr.it; ptr.moved = ptr.mv > 3; if (!ptr.moved) return; it.x = Math.round(x + ptr.dx); it.y = Math.round(y + ptr.dy); itFix(it); return; }
   if (P.grab) { P.x = clamp(x, 14, W - 14); P.z = clamp(P.y - y - 8, 0, 130); return; }
   if (ptr.pet && S.pet.st > 0 && !S.pet.sleep && !P.lock) { if (ptr.y0 - y > 20 && y < P.y - petH() - 4) { P.stroking = false; grabPet(); return; } if (onPet(x, y, 10)) { ptr.str = 1; stroke(d); } }
 });
@@ -61,7 +67,7 @@ const endPtr = e => {
   Town.held = null;
   if (scene === 'game' && game && game.multi) { ptr = null; return game.up(e.pointerId); }
   if (!ptr) return; const p = ptr; ptr = null; if (scene === 'game') return game && !game.ended && game.up(); if (scene === 'shop' && Shop.k === 'market') return Market.up(); if (p.ball) return ballUp(); if (p.yd) return Yard.up(); if (p.sw) return Swipe.end(performance.now() - p.st > 120 ? 0 : p.vx);
-  if (P.grab) return dropPet(); if (edit) { if (p.moved) { ev('move'); p.it.wob = T; Snd.play('place'); save(); } return; } if (scene !== 'home') return;
+  if (P.grab) return dropPet(); if (edit) { if (p.grip) { Grip.g = null; if (edit.sel) edit.sel.wob = T; Snd.play('place'); ev('move'); save(); return; } if (p.next && p.next !== edit.sel && !p.moved) { painting = false; edit.sel = p.next; edit.hl = T; renderSheet(); return; } if (p.moved) { ev('move'); p.it.wob = T; Snd.play('place'); save(); } return; } if (scene !== 'home') return;
   if (p.pet && !p.str && p.mv < 10) return poke();
   if (p.tap && p.mv < 10 && !P.lock) { const it = itemAt(p.x, p.y); if (it) return FURN[it.id].plot ? Yard.tapBed(it, p.x) : touchItem(it); if (p.y > FY + 6 && !S.pet.sleep && S.pet.st > 0 && !bath) { stopActs(); P.speed = 60; P.tx = clamp(p.x, 14, W - 14); P.ty = clamp(p.y, 126, 164); P.idle = 4; fx('dust', p.x, p.y, 2, { vy: -4, life: .4 }); } }
 };

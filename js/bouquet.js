@@ -55,16 +55,6 @@ function dressCv(A, B, C, rad, pt) {
   }
   o.getContext('2d').putImageData(im, 0, 0); return o;
 }
-/* поворот без каши: снимаем контур, трижды увеличиваем вдвое со сглаживанием углов, поворачиваем и обводим заново */
-function turnCv(cv, deg, k, soft) {
-  let w = cv.width, h = cv.height; const im = cvD(cv), d = im.data; let p = new Uint32Array(im.data.buffer.slice(0));
-  if (!soft) { const q = p.slice(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (d[i * 4 + 3] && isInk(d, i * 4) && (!x || !y || x === w - 1 || y === h - 1 || !q[i - 1] || !q[i + 1] || !q[i - w] || !q[i + w])) p[i] = 0; } }
-  const W0 = w, H0 = h; for (let n = 0; n < 3; n++) { const o = new Uint32Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, v = p[i], a = y ? p[i - w] : v, b = x < w - 1 ? p[i + 1] : v, c = x ? p[i - 1] : v, e = y < h - 1 ? p[i + w] : v, j = y * 2 * w * 2 + x * 2; o[j] = c === a && c !== e && a !== b ? a : v; o[j + 1] = a === b && a !== c && b !== e ? b : v; o[j + w * 2] = e === c && e !== b && c !== a ? c : v; o[j + w * 2 + 1] = b === e && b !== a && e !== c ? e : v; } p = o; w *= 2; h *= 2; }
-  const N = Math.ceil(Math.hypot(W0, H0) * k) + 3, o = newCanvas(N, N), x = o.getContext('2d'), out = x.createImageData(N, N), q = new Uint32Array(out.data.buffer), a = -deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const X = (i + .5 - N / 2) / k, Y = (j + .5 - N / 2) / k, u = Math.floor((X * ca - Y * sa + W0 / 2) * 8), v = Math.floor((X * sa + Y * ca + H0 / 2) * 8); if (u >= 0 && v >= 0 && u < w && v < h) q[j * N + i] = p[v * w + u]; }
-  if (!soft) { const s = q.slice(), I = 0xff521d2b; for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const z = j * N + i; if (!s[z] && (s[z - 1] || s[z + 1] || s[z - N] || s[z + N])) q[z] = I; } }
-  x.putImageData(out, 0, 0); return o;
-}
 /* m: 0 зеркальный блеск, 100 бархатная матовость */
 function finishCv(cv, m) {
   const w = cv.width, h = cv.height, im = cvD(cv), d = im.data, o = newCanvas(w, h), t = m / 100, mt = Math.max(0, (t - .4) / .6), gl = Math.max(0, (.6 - t) / .6), A = [0, 0, 0]; let n = 0, y0 = h, y1 = 0;
@@ -84,15 +74,17 @@ const other = c => c === 'blue' ? 'red' : 'blue', FO0 = {}, foOf = f => f[5] || 
 /* цветок со всеми настройками. Центр картинки совпадает с центром цветка */
 function flxSpr(f) {
   const [k, c] = f, o = foOf(f), F = FLO[k], fc = F.c && (o.g || o.p), s = (o.s || 100) / 100; if (!fc && !o.r && s === 1) return floSpr(k, c);
-  return memo(_fx1, [k, c, fc ? [o.g, o.m, o.p] : '', o.r, s].join(), () => { const q = c || F.c, a = fc ? dressCv(floSpr(k, q), o.g ? floSpr(k, o.g) : null, floSpr(k, other(q)), o.m, o.p) : floSpr(k, c); return o.r || s !== 1 ? turnCv(a, o.r || 0, s, F.soft) : a; });
+  return memo(_fx1, [k, c, fc ? [o.g, o.m, o.p] : '', o.r, s].join(), () => { const q = c || F.c, a = fc ? dressCv(floSpr(k, q), o.g ? floSpr(k, o.g) : null, floSpr(k, other(q)), o.m, o.p) : floSpr(k, c); return o.r || s !== 1 ? fitCv(a, o.r || 0, s, F.soft) : a; });
 }
 function vasFx(b, v = b.v) {
   return memo(_fx2, [v, b.c, b.g, b.gm, b.p, b.m].join(), () => { let a = vasSpr(v, b.c); if (b.g || b.p) a = dressCv(a, b.g ? vasSpr(v, b.g) : null, vasSpr(v, other(b.c)), b.gm, b.p); return b.m === undefined ? a : finishCv(a, b.m); });
 }
+/* размер веточки в букете, % */
+const FS = [40, 200];
 /* настройки веточки из сохранения: только известные значения, пустое не храним */
 function tidyFo(o) {
   if (!isObj(o)) return null; const r = {}, n = (k, a, b, d) => { const v = Math.round(num0(o[k], d, a, b)); if (v !== d) r[k] = v; }, own = (M, k) => Object.prototype.hasOwnProperty.call(M, k);
-  n('r', -180, 180, 0); n('s', 50, 140, 100); if (o.w !== undefined) { const v = Math.round(num0(o.w, 2, 0, 3)); if (v !== 2) r.w = v; } if (o.l === 0) r.l = 0; if (own(FCOL, o.g)) { r.g = o.g; if (o.m) r.m = 1; } if (own(FPAT, o.p)) r.p = o.p; return Object.keys(r).length ? r : null;
+  n('r', -180, 180, 0); n('s', FS[0], FS[1], 100); if (o.w !== undefined) { const v = Math.round(num0(o.w, 2, 0, 3)); if (v !== 2) r.w = v; } if (o.l === 0) r.l = 0; if (own(FCOL, o.g)) { r.g = o.g; if (o.m) r.m = 1; } if (own(FPAT, o.p)) r.p = o.p; return Object.keys(r).length ? r : null;
 }
 function tidyVase(b) { const r = {}, own = (M, k) => Object.prototype.hasOwnProperty.call(M, k); if (b.m !== undefined) r.m = Math.round(num0(b.m, 50, 0, 100)); if (own(FCOL, b.g)) { r.g = b.g; if (b.gm) r.gm = 1; } if (own(FPAT, b.p)) r.p = b.p; return r; }
 const saveF = f => { const o = tidyFo(f[5]); return o ? [...f.slice(0, 4), 0, o] : f.slice(0, 4); };
@@ -121,8 +113,6 @@ const bouqPr = b => 10 + b.f.reduce((a, f) => a + (f[4] ? 0 : FLO[f[0]].pr), 0) 
 function regBouq(b) { const cv = trim(bouqCv(b)); FURN[b.id] = { n: b.n, c: 'small', pr: 0, w: cv.width - 2, h: cv.height - 2, cv, custom: 1, bouq: 1 }; for (const k in _furn) if (k.startsWith(b.id + '0')) delete _furn[k]; }
 
 /* ---- стол флориста ---- */
-/* ручка в углу рамки: потянуть по кругу повернёт, дальше или ближе изменит размер */
-const HNDL = make(13, 13, g => { g.p(q => q.e(6.5, 6.5, 6, 6, '#ffd23f')); g.a(3, 3, ['.XXX.X.', 'X...XX.', 'X..XXX.', 'X......', 'X.....X', '.XXXXX.'], { X: INK }); });
 class Florist {
   constructor() { this.b = { n: 'Мой букет', v: 'round', c: 'mint', m: 35, f: [], d: [] }; this.col = 'pink'; this.k = 'rose'; this.sh = 'florist'; this.undo = []; this.bump = 0; this.info(); }
   info() { hud(['Собираем букет', `${bouqPr(this.b)} монет`]); }
@@ -143,20 +133,27 @@ class Florist {
     Object.assign(b, { v: pick(Object.keys(VAS)), c: pick(Object.keys(FCOL)), m: ri(0, 10) * 10, g: Math.random() < .3 ? pick(Object.keys(FCOL)) : undefined, p: Math.random() < .25 ? 'dot' : undefined, d: Math.random() < .6 ? [pick(Object.keys(BDEC))] : [] }); Snd.play('magic'); this.bump = 1; this.info();
   }
   xy(x, y) { return [(x - 38) / 2, (y - 6) / 2]; }
-  box(f) { const F = FLO[f[0]], o = foOf(f), a = (o.r || 0) * Math.PI / 180, k = (o.s || 100) / 100, w = (Math.abs(Math.cos(a)) * F.w + Math.abs(Math.sin(a)) * F.h) * k * 2 + 6, h = (Math.abs(Math.sin(a)) * F.w + Math.abs(Math.cos(a)) * F.h) * k * 2 + 6, X = 39 + f[2] * 2, Y = 7 + f[3] * 2; return [Math.round(X - w / 2), Math.round(Y - h / 2), Math.round(w), Math.round(h), X, Y]; }
-  grip() { const [x, y, w] = this.box(this.sel); return [clamp(x + w + 4, 8, W - 8), clamp(y - 3, 22, H - 8)]; }
-  down(x, y) {
-    if (this.sel && !this.fall) { const [hx, hy] = this.grip(); if (Math.hypot(x - hx, y - hy) < 10) { const [, , , , X, Y] = this.box(this.sel), o = foOf(this.sel); this.snap(); this.tw = { X, Y, a: Math.atan2(y - Y, x - X), d: Math.max(6, Math.hypot(x - X, y - Y)), r: o.r || 0, s: o.s || 100 }; Snd.play('tap'); return; } }
-    const [a, d] = this.xy(x, y); let b = null, bd = 9; for (const f of this.b.f) { const q = Math.hypot(f[2] - a, f[3] - d); if (q <= bd) { bd = q; b = f; } } if (b) { this.snap(); this.sel = b; this.dr = [a - b[2], d - b[3]]; Snd.play('tap'); } else if (a > 2 && a < BW - 2 && d > 1 && d < 44) this.add(this.k, a, d); else { this.sel = null; if (d > 44 && a > 4 && a < BW - 4) { this.bump = 1; Snd.tone((this.b.m || 0) > 60 ? 300 : 1200, .12, 'sine', .1); } } renderSheet();
+  /* рамка веточки на экране: середина и размах */
+  box(f) { const F = FLO[f[0]], o = foOf(f), a = (o.r || 0) * Math.PI / 180, k = (o.s || 100) / 50, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); return { x: 39 + f[2] * 2, y: 7 + f[3] * 2, w: (c * F.w + s * F.h) * k, h: (s * F.w + c * F.h) * k }; }
+  grips() { return this.sel && !this.fall ? Grip.pts(this.box(this.sel), true) : null; }
+  /* все веточки под пальцем, ближайшая первой */
+  under(x, y) { return this.b.f.map(f => { const b = this.box(f), d = Math.hypot((x - b.x) / Math.max(10, b.w / 2), (y - b.y) / Math.max(10, b.h / 2)); return [d, Math.hypot(x - b.x, y - b.y), f]; }).filter(q => q[0] <= 1).sort((a, b) => a[1] - b[1]).map(q => q[2]); }
+  choose(f) { this.sel = f || null; this.hl = f ? T : 0; }
+  down(x, y, id, type) {
+    const g = this.grips(); if (g) { const i = Grip.hit(g, x, y, type); if (i >= 0) { const o = foOf(this.sel); this.snap(); Grip.start(g, i, x, y, o.s || 100, o.r || 0); return; } }
+    const [a, d] = this.xy(x, y), L = this.under(x, y), old = L.includes(this.sel), b = old ? this.sel : L[0];
+    /* нажали на выбранную ещё раз: если не потянут, возьмём ту, что под ней */
+    if (b) { this.sel = b; this.dr = [a - b[2], d - b[3], old ? L[(L.indexOf(b) + 1) % L.length] : null, x, y]; Snd.play('tap'); } else if (a > 2 && a < BW - 2 && d > 1 && d < 44) this.add(this.k, a, d); else { this.sel = null; if (d > 44 && a > 4 && a < BW - 4) { this.bump = 1; Snd.tone((this.b.m || 0) > 60 ? 300 : 1200, .12, 'sine', .1); } } renderSheet();
   }
   move(x, y) {
-    const t = this.tw; if (t && this.sel) { let r = t.r + (Math.atan2(y - t.Y, x - t.X) - t.a) * 180 / Math.PI; r = Math.round(((r + 540) % 360 - 180) / 5) * 5; if (Math.abs(r) < 8) r = 0; this.tune('r', r || '', 1); const s = Math.round(clamp(t.s * Math.hypot(x - t.X, y - t.Y) / t.d, 50, 140) / 5) * 5; this.tune('s', s === 100 ? '' : s, 1); return; }
-    if (!this.dr || !this.sel) return; const [a, d] = this.xy(x, y); this.sel[2] = Math.round(clamp(a - this.dr[0], 6, BW - 6)); this.sel[3] = Math.round(clamp(d - this.dr[1], 5, 42));
+    if (Grip.g && this.sel) { let [s, r] = Grip.pull(x, y); s = Math.round(clamp(s, ...FS) / 5) * 5; this.tune('r', r || '', 1); this.tune('s', s === 100 ? '' : s, 1); slSet('s', s); slSet('r', r); return; }
+    if (!this.dr || !this.sel) { const g = this.grips(); view.style.cursor = g && Grip.cur(g, x, y) || (this.under(x, y).length ? 'grab' : 'default'); return; }
+    const D = this.dr, [a, d] = this.xy(x, y); if (!D[5]) { if (Math.hypot(x - D[3], y - D[4]) < 2) return; D[5] = 1; this.snap(); } this.sel[2] = Math.round(clamp(a - D[0], 6, BW - 6)); this.sel[3] = Math.round(clamp(d - D[1], 5, 42));
   }
-  up() { if (this.tw) { this.tw = null; Snd.play('place'); return renderSheet(); } if (this.dr) { this.dr = null; Snd.play('place'); this.bump = .6; } }
+  up() { if (Grip.g) { Grip.g = null; Snd.play('place'); return renderSheet(); } const D = this.dr; if (!D) return; this.dr = null; if (D[5]) { Snd.play('place'); this.bump = .6; renderSheet(); } else if (D[2] && D[2] !== this.sel) { this.choose(D[2]); renderSheet(); } }
   key(k) { const d = { left: [-1, 0], right: [1, 0], upk: [0, -1], downk: [0, 1] }[k]; if (d && this.sel) { this.sel[2] = clamp(this.sel[2] + d[0], 6, BW - 6); this.sel[3] = clamp(this.sel[3] + d[1], 5, 42); } }
   update(dt) { this.bump = Math.max(0, this.bump - dt * 3); if (this.fall && (this.fall.t += dt * 3.4) >= 1) { const f = this.fall.f; this.fall = null; this.bump = .6; Snd.play('place'); fx('leaf', 38 + f[2] * 2, 6 + f[3] * 2, 2, { vy: 8, g: 20, life: .8, sway: 10 }); } if (Math.random() < dt * .5) fx('petal', rnd(20, 170), 10, 1, { vy: 14, vx: 6, life: 4, sway: 16 }); }
-  quit() { endGame('flora'); }
+  quit() { Grip.g = null; endGame('flora'); }
   finish() {
     const b = this.b, pr = bouqPr(b); if (b.f.length < 3) return toast('Для букета нужно хотя бы три веточки'); if (S.coins < pr) return toast(`Нужно ${pr} монет`); if (S.bouq.length >= 24) return toast('Дома уже 24 букета. Уберите какой-нибудь в «Букетах»'); coins(-pr); b.f.forEach(f => { if (f[4]) S.stems[f[0]]--; });
     let n = 1; while (S.bouq.some(q => q.id === 'b' + n)) n++; const o = { id: 'b' + n, n: b.n.trim().slice(0, 24) || 'Мой букет', v: b.v, c: b.c, ...tidyVase(b), f: b.f.map(saveF), d: b.d.slice() }; S.bouq.push(o); regBouq(o); const ok = autoPlace(o.id); ev('bouq'); ev('furn'); grow(12); stat('happy', 6); if (Math.random() < .5) giveSticker(); save(); flash = .5; Snd.play('win'); fx('petal', 96, 40, 18, { vx: 60, vy: 10, life: 2.4, sway: 14, w: 40 });
@@ -166,7 +163,9 @@ class Florist {
   draw(c) {
     c.drawImage(shopInterior('flora'), 0, 0); c.fillStyle = 'rgba(255,244,252,.62)'; c.fillRect(0, 0, W, 136); c.fillStyle = INK; c.fillRect(0, 134, W, 34); c.fillStyle = '#e8b888'; c.fillRect(0, 136, W, 32); c.fillStyle = '#f8d4a8'; c.fillRect(0, 136, W, 4); c.fillStyle = '#d49c68'; for (let x = 10; x < W; x += 38) c.fillRect(x, 146 + x % 3 * 4, 22, 1);
     shadow(c, 97, 150, 32); const s = this.pic(), j = Math.round(this.bump * 3); c.drawImage(s, 36 - j, 4 + j, (BW + 2) * 2 + j * 2, BH * 2 - j); if (this.fall) { const f = this.fall.f, h = flxSpr(f); c.drawImage(h, 38 + f[2] * 2 - h.width, 6 + f[3] * 2 - h.height - (1 - this.fall.t ** 2) * 80, h.width * 2, h.height * 2); }
-    if (this.sel && !this.fall) { const [x, y, w, q] = this.box(this.sel); c.fillStyle = Math.floor(T * 4) % 2 ? '#ff4f86' : '#ffffff'; for (let i = 0; i < w; i += 4) { c.fillRect(x + i, y, 2, 1); c.fillRect(x + i, y + q, 2, 1); } for (let i = 0; i < q; i += 4) { c.fillRect(x, y + i, 1, 2); c.fillRect(x + w, y + i, 1, 2); } const [hx, hy] = this.grip(); c.drawImage(HNDL, Math.round(hx - 7), Math.round(hy - 7)); }
-    c.save(); c.translate(172, 164); c.drawImage(petSprite(S.pet.sp, { e: this.fall ? 'star' : 'open', m: 'cat', a: this.dr || this.tw ? 'up' : 'hold', s: Math.floor(T * 2) % 2, k: -1 }, S.pet.wear, S.pet.dye), -PCX, -PBY); c.restore(); c.drawImage(CANW, 6, 138); drawParts(c);
+    /* выбрали из списка: веточка на миг показывается поверх остальных */
+    if (this.sel && this.hl && T - this.hl < .9 && Math.floor((T - this.hl) * 9) % 3 < 2) { const f = this.sel, h = flxSpr(f); c.drawImage(h, 38 + f[2] * 2 - h.width, 6 + f[3] * 2 - h.height, h.width * 2, h.height * 2); }
+    const gp = this.grips(); if (gp) Grip.draw(c, gp);
+    c.save(); c.translate(172, 164); c.drawImage(petSprite(S.pet.sp, { e: this.fall ? 'star' : 'open', m: 'cat', a: this.dr || Grip.g ? 'up' : 'hold', s: Math.floor(T * 2) % 2, k: -1 }, S.pet.wear, S.pet.dye), -PCX, -PBY); c.restore(); c.drawImage(CANW, 6, 138); drawParts(c);
   }
 }

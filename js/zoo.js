@@ -240,7 +240,7 @@ function drawLive(c, l, x, y) {
 }
 const BANG = make(14, 18, g => { g.p(q => { q.rr(0, 0, 14, 13, '#ff4f6d', 4); q.poly([[5, 12], [9, 12], [7, 17]], '#ff4f6d'); }, { sh: .12 }); g.r(6, 2, 2, 6, '#ffffff').r(6, 9, 2, 2, '#ffffff'); }), DROPB = make(14, 18, g => { g.p(q => { q.rr(0, 0, 14, 13, '#ffffff', 4); q.poly([[5, 12], [9, 12], [7, 17]], '#ffffff'); }, { sh: .08 }); g.a(4, 2, ['..BB..', '..BB..', '.BBBB.', 'BbBBBB', 'BbBBBB', 'BBBBBB', '.BBBB.'], { B: '#4aa8f0', b: '#d4f0ff' }); });
 /* восклицательный знак над голодными */
-function liveMarks(c) { if (edit) return; S.rooms[S.room].items.forEach(i => { const o = FURN[i.id]; if (!o.live || !needy(o.live)) return; const s = o.live.t === 'plant' ? DROPB : BANG, y = Math.max(2, Math.round(i.y - o.h - 20 + Math.sin(T * 4) * 2)); if (o.live.t !== 'plant' && Math.floor(T * 2.4) % 2) { c.globalAlpha = .3; c.fillStyle = '#ff9ab0'; pix(c, i.x, y + 8, 13); c.globalAlpha = 1; } c.drawImage(s, Math.round(i.x - 8), y); }); }
+function liveMarks(c) { if (edit) return; S.rooms[S.room].items.forEach(i => { const o = FURN[i.id]; if (!o.live || !needy(o.live)) return; const s = o.live.t === 'plant' ? DROPB : BANG, y = Math.max(2, Math.round(itemRect(i).y - 19 + Math.sin(T * 4) * 2)); if (o.live.t !== 'plant' && Math.floor(T * 2.4) % 2) { c.globalAlpha = .3; c.fillStyle = '#ff9ab0'; pix(c, i.x, y + 8, 13); c.globalAlpha = 1; } c.drawImage(s, Math.round(i.x - 8), y); }); }
 
 function regLive(l) { const [w, h] = l.t === 'plant' ? [30, 46] : LSZ[l.t]; FURN[l.id] = { n: l.n, c: l.t === 'plant' ? 'small' : 'floor', pr: 0, w, h, custom: 1, use: 'live', live: l }; }
 /* время идёт и без нас: животные голодают, растения сохнут, муравьи копают */
@@ -254,10 +254,10 @@ function liveTick() {
 function autoPlace(id, rooms = ['living', 'bed', 'kitchen', 'garden']) {
   const o = FURN[id], ys = o.c === 'wall' ? [92, 104] : o.c === 'rug' ? [140, 156, 166] : o.c === 'floor' ? [126, 138, 152] : [140, 152, 162]; let best = null;
   rooms.forEach((r, n) => {
-    const R = S.rooms[r]; if (R.items.length >= 40) return;
+    const R = S.rooms[r]; if (R.items.length >= IMAX) return;
     for (const y of ys) for (let x = Math.ceil(o.w / 2) + 4; x < W - o.w / 2 - 3; x += 6) {
       let s = n * 60 + Math.abs(x - 96) * .02 + (o.c === 'floor' ? (y - 126) * .5 : 0);
-      for (const i of R.items) { const q = FURN[i.id]; if (!q || (q.c === 'rug') !== (o.c === 'rug') || (q.c === 'wall' && !q.disco) !== (o.c === 'wall')) continue; const a = Math.min(x + o.w / 2, i.x + q.w / 2) - Math.max(x - o.w / 2, i.x - q.w / 2), b = Math.min(y, i.y) - Math.max(y - o.h, i.y - q.h); if (a > 0 && b > 0) s += a * b * (q.live || q.bouq ? .4 : .1); }
+      for (const i of R.items) { const q = FURN[i.id]; if (!q || (q.c === 'rug') !== (o.c === 'rug') || (q.c === 'wall' && !q.disco) !== (o.c === 'wall')) continue; const t = itBox(i), a = Math.min(x + o.w / 2, t.x + t.w / 2) - Math.max(x - o.w / 2, t.x - t.w / 2), b = Math.min(y, t.y + t.h / 2) - Math.max(y - o.h, t.y - t.h / 2); if (a > 0 && b > 0) s += a * b * (q.live || q.bouq ? .4 : .1); }
       if (!best || s < best[0]) best = [s, x, y, r];
     }
   });

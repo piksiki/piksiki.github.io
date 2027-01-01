@@ -7,6 +7,8 @@ const ROOMS = ['living', 'kitchen', 'bed', 'bath', 'garden', 'yard'];
 const outOf = r => r === 'garden' ? 1 : r === 'yard' ? 2 : 0, isOut = r => outOf(r) > 0;
 const RN = { living: 'Гостиная', kitchen: 'Кухня', bed: 'Спальня', bath: 'Ванная', garden: 'Палисадник', yard: 'Задний двор' };
 const NEED = [14, 90, 280, 560];
+/* сколько вещей помещается в комнату */
+const IMAX = 60;
 const NAMES = ['Пломбир', 'Плюшка', 'Кефир', 'Бублик', 'Зюзя', 'Тефтель', 'Мармелад', 'Пончик', 'Изюм', 'Кнопка', 'Фунтик', 'Пельмень', 'Ириска', 'Шуруп', 'Батон'];
 /* эти страницы книги знают все */
 const REC0 = ['omelet', 'blini', 'pelmeni', 'salad', 'sandwich', 'cake', 'pizza'];
@@ -51,7 +53,7 @@ function tidy(d) {
   o.page = (Array.isArray(d.page) ? d.page : []).slice(0, 40).filter(p => isObj(p) && has(STK)(p.id)).map(p => ({ id: p.id, x: num0(p.x, 50, 0, 100), y: num0(p.y, 50, 0, 100) })); o.album = (Array.isArray(d.album) ? d.album : []).slice(0, 60).filter(a => isObj(a) && has(SPEC)(a.sp)).map(a => ({ sp: a.sp, name: String(a.name).slice(0, 14), gen: num0(a.gen, 1) | 0 }));
   if (isObj(d.ask)) for (const k in d.ask) if (resOf(k) && isObj(d.ask[k]) && has(FOOD)(d.ask[k].f)) o.ask[k] = { f: d.ask[k].f, r: 25 + FOOD[d.ask[k].f].pr * 2 };
   o.poops = (Array.isArray(d.poops) ? d.poops : []).slice(0, 5).filter(p => isObj(p) && ROOMS.includes(p.r)).map(p => ({ r: p.r, x: num0(p.x, 90, 10, 180) | 0, y: num0(p.y, 146, 120, 166) | 0 }));
-  if (isObj(d.rooms)) for (const r of ROOMS) { const q = d.rooms[r]; if (!isObj(q) || !Array.isArray(q.items)) continue; o.rooms[r] = { wall: has(isOut(r) ? OUT : WALLS)(q.wall) ? q.wall : f.rooms[r].wall, floor: isOut(r) ? '' : has(FLOORS)(q.floor) ? q.floor : f.rooms[r].floor, items: q.items.slice(0, 40).filter(i => isObj(i) && has(FURN)(i.id)).map(i => ({ id: i.id, x: num0(i.x, 96, 0, 192) | 0, y: num0(i.y, 140, 0, 168) | 0, f: i.f ? 1 : 0, off: i.off ? 1 : 0, ...(has(PAINTS)(i.c) ? { c: i.c } : {}) })) }; }
+  if (isObj(d.rooms)) for (const r of ROOMS) { const q = d.rooms[r]; if (!isObj(q) || !Array.isArray(q.items)) continue; o.rooms[r] = { wall: has(isOut(r) ? OUT : WALLS)(q.wall) ? q.wall : f.rooms[r].wall, floor: isOut(r) ? '' : has(FLOORS)(q.floor) ? q.floor : f.rooms[r].floor, items: q.items.slice(0, IMAX).filter(i => isObj(i) && has(FURN)(i.id)).map(i => ({ id: i.id, x: num0(i.x, 96, 0, 192) | 0, y: num0(i.y, 140, 0, 168) | 0, f: i.f ? 1 : 0, off: i.off ? 1 : 0, ...(has(PAINTS)(i.c) ? { c: i.c } : {}), ...itTidy(i, i) })) }; }
   const p = d.pet, n = newPet(String(p.name || 'Пиксик').slice(0, 14), num0(p.egg, 0, 0, 4) | 0); ['gp', 'mist', 'tot', 'games', 'sweets', 'ufo', 'born'].forEach(k => { n[k] = num0(p[k], n[k], 0, 1e14); }); ['hunger', 'happy', 'clean', 'energy'].forEach(k => { n[k] = num0(p[k], n[k], 0, 100); }); n.sick = num0(p.sick, 0, 0, 2) | 0; n.sleep = p.sleep ? 1 : 0; n.kg = num0(p.kg, 1, 1, 99);
   if (has(SPEC)(p.sp)) { n.sp = p.sp; n.st = SPEC[p.sp].st; } n.dye = has(DYES)(p.dye) ? p.dye : null; n.love = has(FOOD)(p.love) ? p.love : null; n.act = cnt(p.act, k => ACTS.includes(k)); if (isObj(p.wear)) { for (const k of ['hat', 'eyes', 'neck', 'back']) if (has(WEAR)(p.wear[k]) && WEAR[p.wear[k]].c === k) n.wear[k] = p.wear[k]; n.wear.make = arr(p.wear.make, k => has(WEAR)(k) && WEAR[k].c === 'make'); }
   if (isObj(d.skin)) for (const k in d.skin) if (has(FURN)(k) && Array.isArray(d.skin[k])) o.skin[k] = d.skin[k].filter(c => has(PAINTS)(c)).slice(0, 20);
@@ -244,7 +246,7 @@ function sleepNow() {
   p.sleep = 1; stopActs(); Snd.setSong('night');
   const b = scene === 'home' && S.rooms[S.room].items.find(i => FURN[i.id].use === 'bed');
   run(async a => {
-    if (b) { await a.go(b.x, b.y + 4); await a.hop(1, 16); P.inBed = b; P.x = b.x - 12 * (b.f ? -1 : 1); P.y = b.y; }
+    if (b) { await a.go(b.x, b.y + 4); await a.hop(1, 16); P.inBed = b; P.x = b.x - Math.round(12 * itS(b)) * (b.f ? -1 : 1); P.y = b.y; }
     else { a.o({ e: 'sleep', m: 'big', a: 'up' }); Snd.play('sleep'); await a.w(.8); }
     while (S.pet.sleep) {
       a.o({ e: 'sleep', m: 'flat', l: b ? 0 : 3, s: 1 }); await a.w(1.1); fx('z', P.x + 12, head() + (b ? -2 : 4), 1, { vy: -9, vx: 5, life: 2.2, w: 2 });
@@ -311,12 +313,12 @@ function startBath() {
   const tub = S.rooms.bath.items.find(i => FURN[i.id].use === 'tub');
   bath = { f: 0, foam: [], done: false };
   run(async a => {
-    if (tub) { await a.go(tub.x, tub.y + 4, 70); await a.hop(1, 18); P.x = tub.x; P.y = tub.y; P.inTub = tub; P.oy = -9; }
+    if (tub) { await a.go(tub.x, tub.y + 4, 70); await a.hop(1, 18); P.x = tub.x; P.y = tub.y; P.inTub = tub; P.oy = -Math.round(9 * itS(tub)); }
     else { P.x = 96; P.y = 146; }
     Snd.play('splash'); fx('drop', P.x, P.y - 16, 14, { vy: -50, g: 160, vx: 40 });
     a.say('Три меня мочалкой!', 3); toast('Водите пальцем или мышкой по питомцу');
     let left = 14;
-    await a.t(15, f => { left = 15 - f * 15; a.o({ e: bath.rub > 0 ? 'happy' : 'open', m: bath.rub > 0 ? 'open' : 'cat', a: bath.rub > 0 ? 'up' : 'down' }); bath.rub -= .03; if (tub) P.oy = -9; if (left < 11 && Math.random() < .1) addFoam(P.x + rnd(-14, 14), P.y - rnd(10, 38), .6); return bath.f >= 100; });
+    await a.t(15, f => { left = 15 - f * 15; a.o({ e: bath.rub > 0 ? 'happy' : 'open', m: bath.rub > 0 ? 'open' : 'cat', a: bath.rub > 0 ? 'up' : 'down' }); bath.rub -= .03; if (tub) P.oy = -Math.round(9 * itS(tub)); if (left < 11 && Math.random() < .1) addFoam(P.x + rnd(-14, 14), P.y - rnd(10, 38), .6); return bath.f >= 100; });
     bath.done = true; a.o({ e: 'sleep', m: 'cat' });
     const sh = a.prop({ y: 999, draw(c) { c.fillStyle = '#c4c9e4'; c.fillRect(P.x - 9, 34, 18, 4); c.fillStyle = INK; c.fillRect(P.x - 10, 33, 20, 1); c.fillRect(P.x - 1, 0, 3, 33); } });
     for (let i = 0; i < 12; i++) { fx('drop', P.x, 42, 4, { w: 10, vy: 90, vx: 2, life: .9, g: 60 }); if (i % 3 === 0) Snd.play('splash'); bath.foam.splice(0, 4); await a.w(.11); }
@@ -524,10 +526,12 @@ function drawPetAt(c) {
   if (bath && bath.foam) bath.foam.forEach(([a, b, r]) => { c.fillStyle = '#ffffff'; c.fillRect(x + a - r, y + b - P.oy - r + 1, r * 2, r * 2 - 2); c.fillRect(x + a - r + 1, y + b - P.oy - r, r * 2 - 2, r * 2); c.fillStyle = '#c4ecff'; c.fillRect(x + a, y + b - P.oy + r - 2, r - 1, 1); });
 }
 const POOP = make(16, 14, g => { g.p(q => { q.e(8, 11, 8, 3.6, '#b07848'); q.e(8, 7.5, 5.6, 3, '#b07848'); q.e(8.5, 4, 3.2, 2.4, '#b07848'); q.r(9, 0, 2, 3, '#b07848'); }); g.r(5, 7, 2, 2, '#ffffff').r(10, 7, 2, 2, '#ffffff'); g.r(6, 8, 1, 1, INK).r(10, 8, 1, 1, INK); g.r(7, 11, 3, 1, INK); });
-function itemRect(it) { const o = FURN[it.id]; return { x: Math.round(it.x - o.w / 2) - 1, y: Math.round(it.y - o.h) - 1, w: o.w + 2, h: o.h + 2 }; }
+function itemRect(it) { const o = FURN[it.id]; if (it.s || it.r) { const b = itBox(it); return { x: Math.round(b.x - b.w / 2) - 1, y: Math.round(b.y - b.h / 2) - 1, w: Math.round(b.w) + 2, h: Math.round(b.h) + 2 }; } return { x: Math.round(it.x - o.w / 2) - 1, y: Math.round(it.y - o.h) - 1, w: o.w + 2, h: o.h + 2 }; }
 function drawItem(c, it) {
-  const o = FURN[it.id], live = o.live, f = Math.floor(T * (o.disco ? 5 : 2.6)), s = furnSprite(it.id, it.off ? 0 : f, it.c), r = itemRect(it);
-  if (it.wob) { const w = T - it.wob; if (w > .5 || w < 0) delete it.wob; else r.x += Math.round(Math.sin(w * 40) * 2.4 * (1 - w * 2)); }
+  const o = FURN[it.id], live = o.live, f = Math.floor(T * (o.disco ? 5 : 2.6)), s = furnSprite(it.id, it.off ? 0 : f, it.c), r = itemRect(it), fit = it.s || it.r; let jx = 0;
+  if (it.wob) { const w = T - it.wob; if (w > .5 || w < 0) delete it.wob; else jx = Math.round(Math.sin(w * 40) * 2.4 * (1 - w * 2)); } r.x += jx;
+  /* вещь другого размера или повёрнутая: рисунок пересобран точка в точку */
+  if (fit && !live && !o.plot) return drawFit(c, it, o, s, jx);
   if (o.sky) {
     const sk = skySprite(tod(), isWinter()), [a, b, w, h] = o.sky; c.save(); c.beginPath();
     if (it.id === 'window2') c.arc(r.x + 1 + 17, r.y + 1 + 17, 14, 0, 7); else c.rect(r.x + 1 + a, r.y + 1 + b, w, h);
@@ -535,12 +539,22 @@ function drawItem(c, it) {
     if (isWinter()) { c.fillStyle = '#fff'; for (let i = 0; i < 6; i++) c.fillRect(r.x + a + (i * 13 + Math.sin(T + i) * 3) % w, r.y + b + (T * 7 + i * 9) % h, 1, 1); }
     c.restore();
   }
-  if (['floor', 'small'].includes(o.c) && !it.onTop) shadow(c, it.x, it.y, o.w / 2 - 1);
+  if (['floor', 'small'].includes(o.c) && !it.onTop) shadow(c, it.x, it.y, r.w / 2 - 2);
+  if (live && fit) { if (live.t === 'plant') return drawFit(c, it, o, plantCv(live, Math.floor(T * 1.6) % 2), jx, 1); const k = itS(it); c.save(); c.translate(r.x, r.y); c.scale(k, k); drawLive(c, live, 0, 0); c.restore(); return; }
   if (live) return drawLive(c, live, r.x, r.y); if (o.plot) return drawPlot(c, o.plot, r.x, r.y);
   if (it.f) { c.save(); c.translate(r.x + s.width, r.y); c.scale(-1, 1); c.drawImage(s, 0, 0); c.restore(); } else c.drawImage(s, r.x, r.y);
   if (it.off) { c.globalAlpha = .34; const k = solid(s, INK); if (it.f) { c.save(); c.translate(r.x + s.width, r.y); c.scale(-1, 1); c.drawImage(k, 0, 0); c.restore(); } else c.drawImage(k, r.x, r.y); c.globalAlpha = 1; }
   if (o.clock) { const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) / 12, m = d.getMinutes() / 60; [[h, 4, INK], [m, 6, '#ff4f86']].forEach(([a, l, k]) => { c.fillStyle = k; for (let i = 0; i <= l; i++) c.fillRect(Math.round(it.x + Math.sin(a * 6.283) * i) - 1, Math.round(it.y - 11 - Math.cos(a * 6.283) * i), 1, 1); }); }
 }
+function drawFit(c, it, o, s, jx, sh) {
+  const b = itBox(it), q = itSpr(it, s), X = Math.round(b.x - q.width / 2) + jx, Y = Math.round(b.y - q.height / 2), k = itS(it);
+  if (!sh && ['floor', 'small'].includes(o.c) && !it.onTop) shadow(c, it.x, it.y, b.w / 2 - 1);
+  if (o.sky) { const sk = skySprite(tod(), isWinter()), [a, d, w, h] = o.sky; c.save(); c.translate(b.x + jx, b.y); c.rotate(itR(it) * Math.PI / 180); c.scale(it.f ? -k : k, k); c.translate(-o.w / 2, -o.h / 2); c.beginPath(); if (it.id === 'window2') c.arc(17, 17, 14, 0, 7); else c.rect(a, d, w, h); c.clip(); c.drawImage(sk, 140, 6, w, h, a, d, w, h); if (isWinter()) { c.fillStyle = '#fff'; for (let i = 0; i < 6; i++) c.fillRect(a + (i * 13 + Math.sin(T + i) * 3) % w, d + (T * 7 + i * 9) % h, 1, 1); } c.restore(); }
+  c.drawImage(q, X, Y); if (it.off) { c.globalAlpha = .34; c.drawImage(solid(q, INK), X, Y); c.globalAlpha = 1; }
+  if (o.clock) { const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) / 12, m = d.getMinutes() / 60, p = itPt(it, o.w / 2, o.h - 11), n = Math.max(1, Math.round(k)); [[h, 4, INK], [m, 6, '#ff4f86']].forEach(([a, l, e]) => { c.fillStyle = e; const t = a * 6.283 + itR(it) * Math.PI / 180; for (let i = 0; i <= l * k; i++) c.fillRect(Math.round(p[0] + jx + Math.sin(t) * i) - 1, Math.round(p[1] - Math.cos(t) * i), n, n); }); }
+}
+/* где светится лампа и насколько далеко */
+const glowAt = i => { const o = FURN[i.id].glow; if (i.s || i.r) return [...itPt(i, o[0] - 1, o[1] - 1), o[2] * itS(i)]; const r = itemRect(i); return [r.x + (i.f ? FURN[i.id].w - o[0] : o[0]), r.y + o[1], o[2]]; };
 function sortKey(it, all) {
   const o = FURN[it.id]; it.onTop = false;
   if (o.c === 'small') for (const b of all) if (FURN[b.id].c === 'floor' && b.y > it.y) { const r = itemRect(b); if (it.x > r.x && it.x < r.x + r.w && it.y >= r.y - 2) { it.onTop = true; return b.y + .3; } }
@@ -557,7 +571,7 @@ function drawHome(c) {
   S.poops.filter(p => p.r === S.room).forEach(p => z.push([p.y, () => { shadow(c, p.x, p.y, 7); c.drawImage(POOP, p.x - 9, p.y - 15 + (Math.floor(T * 2 + p.x) % 2)); if (Math.random() < .01) fx('stink', p.x, p.y - 14, 1, { vy: -10, vx: 3, life: 1.4 }); }]));
   const py = P.inBed ? P.inBed.y - .1 : P.inTub ? P.inTub.y - .1 : P.y + (P.zadd || 0);
   z.push([py, () => {
-    if (P.inBed) { const b = P.inBed, r = itemRect(b); drawItem(c, b); const s = P.oy; P.oy = -8; c.save(); c.beginPath(); c.rect(r.x - 6, 0, r.w + 12, r.y + 27); c.clip(); drawPetAt(c); c.restore(); P.oy = s; const sp = furnSprite(b.id), q = b.f ? 7 : 20; c.save(); if (b.f) { c.translate(r.x + r.w, r.y); c.scale(-1, 1); c.drawImage(sp, 20, 11, 34, 18, 20, 11, 34, 18); } else c.drawImage(sp, 20, 11, 34, 18, r.x + 20, r.y + 11, 34, 18); c.restore(); }
+    if (P.inBed) { const b = P.inBed, r = itemRect(b); drawItem(c, b); const s = P.oy; P.oy = -Math.round(8 * itS(b)); c.save(); c.beginPath(); c.rect(r.x - 6, 0, r.w + 12, b.r ? H : Math.round(b.y - (FURN[b.id].h - 26) * itS(b))); c.clip(); drawPetAt(c); c.restore(); P.oy = s; const sp = furnSprite(b.id), q = b.f ? 7 : 20; c.save(); if (b.r) { /* на боку одеяло не натянешь */ } else if (b.s) { const k = itS(b), X = b.x - FURN[b.id].w / 2 * k, Y = b.y - FURN[b.id].h * k, q = itSpr(b, sp), x0 = Math.round((b.f ? FURN[b.id].w + 2 - 54 : 20) * k), y0 = Math.round(11 * k), w = Math.round(34 * k), h = Math.round(18 * k), ox = Math.round(b.x - q.width / 2), oy = Math.round(itBox(b).y - q.height / 2), sx = Math.round(X) - ox + x0, sy = Math.round(Y) - oy + y0; c.drawImage(q, sx, sy, w, h, ox + sx, oy + sy, w, h); } else if (b.f) { c.translate(r.x + r.w, r.y); c.scale(-1, 1); c.drawImage(sp, 20, 11, 34, 18, 20, 11, 34, 18); } else c.drawImage(sp, 20, 11, 34, 18, r.x + 20, r.y + 11, 34, 18); c.restore(); }
     else drawPetAt(c);
   }]);
   if (Bal) z.push([Bal.held || Bal.carry ? 999 : Bal.y, () => ballDraw(c)]);
@@ -566,12 +580,12 @@ function drawHome(c) {
   z.sort((a, b) => a[0] - b[0]);
   if (P.inBed) { const i = z.findIndex(q => q[0] === P.inBed.y); if (i >= 0) z.splice(i, 1); }
   z.forEach(q => q[1]());
-  if (S.light) R.items.forEach(i => { const o = FURN[i.id].glow; if (!o || i.off) return; const r = itemRect(i), gx = r.x + (i.f ? FURN[i.id].w - o[0] : o[0]); c.fillStyle = '#ffe98a'; [[1, .1], [.6, .12]].forEach(([k, a]) => { c.globalAlpha = a; c.beginPath(); c.arc(gx, r.y + o[1], o[2] * k, 0, 7); c.fill(); }); c.globalAlpha = 1; });
+  if (S.light) R.items.forEach(i => { const o = FURN[i.id].glow; if (!o || i.off) return; const [gx, gy, gr] = glowAt(i); c.fillStyle = '#ffe98a'; [[1, .1], [.6, .12]].forEach(([k, a]) => { c.globalAlpha = a; c.beginPath(); c.arc(gx, gy, gr * k, 0, 7); c.fill(); }); c.globalAlpha = 1; });
   if (edit) drawEdit(c, R);
   drawParts(c); if (S.light) liveMarks(c); if (yd) Yard.over(c);
   if (!S.light) {
     dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H); dx.fillStyle = 'rgba(28,18,82,.66)'; dx.fillRect(0, 0, W, H); dx.globalCompositeOperation = 'destination-out';
-    R.items.forEach(i => { const o = FURN[i.id].glow; if (!o || i.off) return; const r = itemRect(i), gx = r.x + (i.f ? FURN[i.id].w - o[0] : o[0]), gy = r.y + o[1]; [[1.5, .28], [1.1, .3], [.7, .4]].forEach(([k, a]) => { dx.globalAlpha = a; dx.beginPath(); dx.arc(gx, gy, o[2] * k + Math.sin(T * 3) * .6, 0, 7); dx.fill(); }); dx.globalAlpha = 1; });
+    R.items.forEach(i => { const o = FURN[i.id].glow; if (!o || i.off) return; const [gx, gy, gr] = glowAt(i); [[1.5, .28], [1.1, .3], [.7, .4]].forEach(([k, a]) => { dx.globalAlpha = a; dx.beginPath(); dx.arc(gx, gy, gr * k + Math.sin(T * 3) * .6, 0, 7); dx.fill(); }); dx.globalAlpha = 1; });
     c.drawImage(dark, 0, 0); liveMarks(c); parts.filter(p => p.k === 'z').forEach(p => drawPart(c, p));
   }
 }
@@ -581,10 +595,11 @@ function drawParts(c) { parts.forEach(p => drawPart(c, p)); }
 function drawEdit(c, R) {
   c.fillStyle = 'rgba(43,29,82,.16)'; for (let x = 8; x < W; x += 16) for (let y = 16; y < H; y += 16) c.fillRect(x, y, 2, 2);
   const it = edit.sel; if (!it || !R.items.includes(it)) return;
-  const r = itemRect(it), d = Math.floor(T * 6) % 4; c.fillStyle = '#ffffff';
-  for (let i = -2; i < r.w + 2; i++) if ((i + d) % 4 < 2) { c.fillRect(r.x + i, r.y - 2, 1, 1); c.fillRect(r.x + i, r.y + r.h + 1, 1, 1); }
-  for (let i = -2; i < r.h + 2; i++) if ((i + d) % 4 < 2) { c.fillRect(r.x - 2, r.y + i, 1, 1); c.fillRect(r.x + r.w + 1, r.y + i, 1, 1); }
+  /* выбрали из списка: вещь на миг видна поверх остальных */
+  if (edit.hl && T - edit.hl < .9 && Math.floor((T - edit.hl) * 9) % 3 < 2) drawItem(c, it);
+  const g = gripsOf(it); if (g) Grip.draw(c, g); else { const r = itemRect(it); c.fillStyle = '#ffffff'; for (let i = -2; i < r.w + 2; i += 4) { c.fillRect(r.x + i, r.y - 2, 2, 1); c.fillRect(r.x + i, r.y + r.h + 1, 2, 1); } for (let i = -2; i < r.h + 2; i += 4) { c.fillRect(r.x - 2, r.y + i, 1, 2); c.fillRect(r.x + r.w + 1, r.y + i, 1, 2); } }
 }
+const gripsOf = it => it && !FURN[it.id].plot ? Grip.pts(itBox(it), !rough(FURN[it.id])) : null;
 let draw = function () {
   const c = cx; c.imageSmoothingEnabled = false;
   const hi = S && S.pet && isHi(); if (hi) { hx.imageSmoothingEnabled = false; const w = worldNow(); if (House.on) House.draw(hx); else if (w) w.draw(hx); else game.draw(hx); irisDraw(hx, VW, VH); }
