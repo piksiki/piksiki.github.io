@@ -1,0 +1,14 @@
+{
+  "name": "piksiki",
+  "productName": "Piksiki",
+  "version": "1.1.0",
+  "description": "Пиксельный питомец: растите, наряжайте и обставляйте ему дом",
+  "author": "piksiki <piksiki@users.noreply.github.com>",
+  "homepage": "https://piksiki.github.io/",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "desktopName": "piksiki.desktop",
+  "scripts": { "start": "electron .", "dist": "electron-builder --publish never" },
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0", "playwright-core": "1.66.1" }
+}

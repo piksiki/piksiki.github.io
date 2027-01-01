@@ -1,0 +1,50 @@
+# Установщики. Собираются на GitHub, см. .github/workflows/desktop.yml
+appId: io.github.piksiki.game
+productName: Piksiki
+copyright: Пиксики
+directories: { output: dist, buildResources: build }
+files:
+  - main.js
+  - package.json
+  - { from: ../offline, to: ., filter: [pixies.html] }
+  - { from: build, to: ., filter: [icon.png] }
+electronLanguages: [ru, en, en-US]
+
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: build/icon.ico
+nsis:
+  artifactName: Piksiki-Windows.exe
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: Пиксики
+  uninstallDisplayName: Пиксики
+  createDesktopShortcut: always
+  installerLanguages: [ru_RU, en_US]
+  differentialPackage: false
+
+mac:
+  target: [{ target: dmg, arch: [universal] }]
+  icon: build/icon.png
+  category: public.app-category.games
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  notarize: false
+  extendInfo: { CFBundleDisplayName: Пиксики }
+dmg:
+  artifactName: Piksiki-Mac.dmg
+  title: Пиксики
+
+linux:
+  target: [{ target: deb, arch: [x64] }, { target: AppImage, arch: [x64] }]
+  icon: build/icon.png
+  executableName: piksiki
+  category: Game
+  maintainer: piksiki <piksiki@users.noreply.github.com>
+  synopsis: Пиксельный питомец
+  desktop:
+    entry: { Name: Пиксики, Comment: Пиксельный питомец, Categories: Game;, StartupWMClass: piksiki }
+deb: { artifactName: Piksiki-Linux.deb }
+appImage: { artifactName: Piksiki-Linux.AppImage }

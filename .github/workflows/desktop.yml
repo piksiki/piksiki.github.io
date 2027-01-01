@@ -1,0 +1,94 @@
+# Установщики для Windows, macOS и Linux.
+# Ветка desktop: собрать и проверить. Метка v1.2 и подобные: ещё и выпустить релиз.
+name: Установщики
+on:
+  push:
+    branches: [desktop]
+    tags: ['v*']
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: Windows }
+          - { os: macos-latest, name: Mac }
+          - { os: ubuntu-latest, name: Linux }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults: { run: { working-directory: desktop, shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - run: ls -l dist
+
+      - name: Установить и поиграть (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process dist/Piksiki-Windows.exe -ArgumentList '/S' -Wait
+          $exe = (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter Piksiki.exe | Select-Object -First 1).FullName
+          "Установлено: $exe"
+          node test.mjs $exe shots; if ($LASTEXITCODE) { exit 1 }
+          $d = [Environment]::GetFolderPath('Desktop'); $m = [Environment]::GetFolderPath('Programs')
+          Get-ChildItem $d, $m -Recurse -Filter *.lnk | Where-Object Name -match 'Пиксики' | ForEach-Object { "ярлык: $($_.FullName)" }
+          if (-not (Test-Path "$d/Пиксики.lnk")) { throw 'нет ярлыка на рабочем столе' }
+          Start-Process (Join-Path (Split-Path $exe) 'Uninstall Piksiki.exe') -ArgumentList '/S' -Wait; Start-Sleep 8
+          if (Test-Path $exe) { throw 'не удалилось' }
+          if (-not (Test-Path "$env:APPDATA/Piksiki/Local Storage")) { throw 'пропали сохранения' }
+          'удаляется, сохранения остаются'
+
+      - name: Установить и поиграть (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach dist/Piksiki-Mac.dmg -mountpoint /tmp/dmg -nobrowse -quiet
+          ls -la /tmp/dmg; cp -R /tmp/dmg/Piksiki.app /Applications/; hdiutil detach /tmp/dmg -quiet
+          codesign --verify --deep --strict --verbose=2 /Applications/Piksiki.app
+          codesign -dv /Applications/Piksiki.app 2>&1 | grep -i 'signature\|identifier'
+          lipo -archs /Applications/Piksiki.app/Contents/MacOS/Piksiki
+          node test.mjs /Applications/Piksiki.app/Contents/MacOS/Piksiki shots
+
+      - name: Установить и поиграть (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq xvfb ./dist/Piksiki-Linux.deb
+          cat /usr/share/applications/piksiki.desktop; ls -l /opt/Piksiki/chrome-sandbox
+          xvfb-run -a -s '-screen 0 1280x960x24' node test.mjs /opt/Piksiki/piksiki shots
+          rm -rf ~/.config/Piksiki; chmod +x dist/Piksiki-Linux.AppImage; (cd /tmp && "$GITHUB_WORKSPACE/desktop/dist/Piksiki-Linux.AppImage" --appimage-extract >/dev/null)
+          xvfb-run -a -s '-screen 0 1280x960x24' node test.mjs /tmp/squashfs-root/piksiki shots/appimage --no-sandbox
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'shots-${{ matrix.name }}', path: desktop/shots, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: setup-${{ matrix.name }}
+          path: |
+            desktop/dist/Piksiki-*.exe
+            desktop/dist/Piksiki-*.dmg
+            desktop/dist/Piksiki-*.deb
+            desktop/dist/Piksiki-*.AppImage
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Релиз
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: setup-*, path: setup, merge-multiple: true }
+      # маленькие архивы для браузера остаются, чтобы старые ссылки работали
+      - run: gh release create "$GITHUB_REF_NAME" --title "Пиксики ${GITHUB_REF_NAME#v}" --notes-file desktop/release.md setup/* offline/Pixies-*.zip
+        env: { GH_TOKEN: '${{ github.token }}' }
