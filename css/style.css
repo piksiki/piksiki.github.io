@@ -395,3 +395,6 @@ body.dun #toast{top:auto;bottom:8px;left:8px;right:84px;align-items:flex-start;t
 .lyx{position:absolute;right:-6px;top:-7px;width:22px;height:22px;padding:0 0 2px;background:#ff4f86;color:#fff;font-size:20px;line-height:1;font-weight:700;border:2px solid #fff;box-shadow:0 0 0 1px var(--ink);border-radius:50%;display:none}.lay:hover .lyx,.lay.on .lyx,.lyx:focus-visible{display:block}
 @media (hover:none){.lay:not(.on) .lyx{display:none}.lay.on .lyx{width:28px;height:28px;right:-7px;top:-8px}.layl{gap:10px}}
 @media (max-width:699px){.layl{max-height:none;flex-wrap:nowrap;overflow:auto hidden;padding:9px 12px 4px 2px}.lays{margin-bottom:8px}.lays>b{margin:0;font-size:16px}}
+/* телевизор: кнопки по краям, чтобы не закрывать зрителя и ручки */
+.tvon #hud:not([hidden])~#exit{top:4px}.tvon #tools{justify-content:space-between;padding:0 8px}
+@media (max-width:560px){.tvon #tools .btn{font-size:13px}.tvon #hud span{max-width:64vw;overflow:hidden;text-overflow:ellipsis}}

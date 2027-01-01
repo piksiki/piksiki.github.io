@@ -15,7 +15,7 @@ const itemsAt = (x, y, all) => { const R = S.rooms[S.room], ord = { rug: 0, wall
 const itemAt = (x, y, all) => itemsAt(x, y, all)[0];
 function touchItem(it) {
   const o = FURN[it.id]; it.wob = T;
-  if (o.live) return liveTouch(it);
+  if (o.live) return liveTouch(it); if (o.use === 'tv') return tvTouch(it);
   if (o.art) { Snd.play('tap'); return artView(o.art); }
   if (o.bouq) { fx('petal', it.x, it.y - o.h * .7, 9, { vy: 12, vx: 14, life: 2, sway: 14, w: o.w / 3 }); Snd.play('magic'); if (S.pet.st && !P.busy) say(pick(['Пахнет праздником!', 'Это мне? Мне!', 'Нюх-нюх. Апчхи!']), 2); return; }
   if (o.glow) { it.off = it.off ? 0 : 1; Snd.tone(it.off ? 420 : 760, .05, 'square', .14); if (!it.off) fx('spark', it.x, it.y - o.h + 8, 4); ev('lamp'); save(); if (!o.use && !o.say) return; }
