@@ -1,5 +1,5 @@
 -- Пиксики: питомцы в облаке. Вставить в SQL Editor и выполнить один раз (повторный запуск безопасен).
--- Таблица закрыта полностью. Игра ходит только через три функции и должна знать код питомца,
+-- Таблица закрыта полностью. Игра ходит только через эти функции и должна знать код питомца,
 -- поэтому получить список чужих питомцев нельзя.
 create table if not exists public.pets (
   id  text primary key check (id ~ '^[0-9a-f]{40}$'),
@@ -15,6 +15,12 @@ revoke all on table public.pets from anon, authenticated;
 create or replace function public.pet_get(k text) returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object('rev', p.rev, 's', p.s, 'd', p.d, 'h', p.h) from public.pets p where p.id = k;
+$$;
+
+-- То же, но если у игры уже есть версия r, само сохранение не отдаём: так трафика уходит в сотни раз меньше.
+create or replace function public.pet_new(k text, r uuid default null) returns json
+language sql stable security definer set search_path = '' as $$
+  select case when p.rev = r then json_build_object('rev', p.rev) else json_build_object('rev', p.rev, 's', p.s, 'd', p.d, 'h', p.h) end from public.pets p where p.id = k;
 $$;
 
 -- r: версия, которую игра видела последней. Пусто: питомец новый. Ответ null: в облаке уже другая версия.
@@ -35,5 +41,5 @@ end $$;
 create or replace function public.pet_del(k text) returns void
 language sql security definer set search_path = '' as $$ delete from public.pets p where p.id = k; $$;
 
-revoke execute on function public.pet_get(text), public.pet_put(text, text, text, text, uuid), public.pet_del(text) from public;
-grant execute on function public.pet_get(text), public.pet_put(text, text, text, text, uuid), public.pet_del(text) to anon, authenticated;
+revoke execute on function public.pet_get(text), public.pet_new(text, uuid), public.pet_put(text, text, text, text, uuid), public.pet_del(text) from public;
+grant execute on function public.pet_get(text), public.pet_new(text, uuid), public.pet_put(text, text, text, text, uuid), public.pet_del(text) to anon, authenticated;

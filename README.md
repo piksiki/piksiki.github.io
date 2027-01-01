@@ -2,7 +2,7 @@
 
 Пиксельный питомец в браузере: из яйца вылупляется малыш, растёт, меняется от того, как за ним ухаживают, живёт в доме, который вы обставляете сами, и постоянно что-нибудь вытворяет.
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ooosanpauluyeah/Pixies)
+**Играть: https://ooosanpauluyeah.github.io/Pixies/**
 
 ## Что внутри
 
@@ -52,9 +52,11 @@ python3 -m http.server 8000
 
 Потом откройте http://localhost:8000.
 
-## Деплой на Render
+## Где живёт сайт
 
-Нажмите кнопку выше или в Render выберите **New → Blueprint** и укажите этот репозиторий. Настройки лежат в `render.yaml`. После каждого пуша в `main` сайт обновляется сам.
+Сайт раздаёт GitHub Pages: Settings → Pages → Deploy from a branch → `main`, `/ (root)`. После каждого пуша в `main` он обновляется сам.
+
+Старый адрес на Render (`render.yaml`) оставлен для переезда: он предлагает игрокам перейти на новый и отдаёт их питомцев в хвосте ссылки. Новый адрес записан в `HOME` в начале `js/move.js`.
 
 ## Облако
 
@@ -96,6 +98,7 @@ python3 -m http.server 8000
 | `js/flora.js`, `js/life.js` | букеты и растения, панели новых магазинов |
 | `js/ball.js` | мяч в комнате и погоня за ним |
 | `js/golf.js`, `js/sport.js` | мини-гольф, волейбол и бадминтон |
+| `js/move.js` | переезд питомцев со старого адреса на новый |
 | `js/cloud.js`, `supabase.sql` | облако, QR-код и волшебные слова, таблица и правила доступа |
 | `js/ui.js`, `js/main.js` | панели и окна, ввод и запуск |
 

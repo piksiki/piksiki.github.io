@@ -1,4 +1,4 @@
-# Render Blueprint: статический сайт, сервер не нужен
+# Старый адрес игры: отсюда питомцы переезжают на GitHub Pages (js/move.js)
 services:
   - type: web
     name: pixies

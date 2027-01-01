@@ -59,7 +59,8 @@ const Cloud = {
   async rpc(fn, args, bye) { const r = await fetch(`${this.api}/rest/v1/rpc/${fn}`, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', apikey: this.pub }, body: JSON.stringify(args), ...(bye ? { keepalive: true } : {}) }); if (!r.ok) throw new Error('облако ' + r.status); const t = await r.text(); return t ? JSON.parse(t) : null; },
   /* bye: страницу закрывают, браузер дошлёт сам, но не больше 64 КБ */
   async send(k, o, rev, bye) { const n = await this.rpc('pet_put', { k, ...o, r: rev || null }, bye && new Blob([JSON.stringify(o)]).size < 60000); if (n) return n; const e = new Error('в облаке другая версия'); e.old = true; throw e; },
-  async get(k) { const j = await this.rpc('pet_get', { k }); return j ? { rev: j.rev, s: j.s, d: j.d, h: j.h.split(',').filter(Boolean) } : null; },
+  /* rev: что мы уже видели. Если в облаке то же самое, само сохранение не скачиваем */
+  async get(k, rev) { const j = await this.rpc('pet_new', { k, r: rev || null }); return j ? j.s === undefined ? { rev: j.rev, same: true } : { rev: j.rev, s: j.s, d: j.d, h: j.h.split(',').filter(Boolean) } : null; },
   read(r) { try { const d = tidy(JSON.parse(r.s)); return d; } catch (e) { return null; } finally { if (S) regMine(S); } },
   state(s) { if (this.st === s) return; this.st = s; if (sheet === 'tasks' && tab.tasks === 'prof') renderSheet(); },
   push(bye) {
@@ -69,8 +70,9 @@ const Cloud = {
   },
   /* live: узнали о чужой записи, пока играли здесь */
   async check(live) {
-    const id = Prof.cur, m = this.on && this.meta(); if (!m || noSave) return; let r; this.last = Date.now(); try { r = await this.get(m.k); } catch (e) { return this.state('off'); } if (id !== Prof.cur || noSave) return; const q = this.meta(); if (!q || q.w !== m.w) return;
+    const id = Prof.cur, m = this.on && this.meta(); if (!m || noSave) return; let r; this.last = Date.now(); try { r = await this.get(m.k, m.rev); } catch (e) { return this.state('off'); } if (id !== Prof.cur || noSave) return; const q = this.meta(); if (!q || q.w !== m.w) return;
     if (!r) { this.drop(); this.state(''); toast('Из облака питомца убрали. Здесь он остался'); return; }
+    if (r.same) { this.state('ok'); this.at = Date.now(); return; }
     const mine = q.sent && r.h.includes(q.sent), un = Math.max(0, (q.ps || 0) - (mine ? q.sp || 0 : 0)); this.state('ok'); this.at = Date.now();
     if (r.rev === q.rev) return; if (r.d === this.dev) { Object.assign(q, { rev: r.rev, h: r.h, ps: un, sp: 0 }); this.put(q); return un ? this.push() : undefined; }
     if (un > 150) return this.choose(r); if (!live && scene === 'home' && !edit && !bath && $('#modal').hidden) return this.adopt(r); this.away();
