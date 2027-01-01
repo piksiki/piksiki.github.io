@@ -54,5 +54,5 @@ put('99.0.0', good('99.0.0')); await chk(); await g.page.evaluate(() => { S.coin
 await until(async () => (await mark())[0] === '99.0.0', 'новая версия открылась сама'); await wait(1500); const m1 = await mark(); ok(m1[1] === 'Проверка', 'питомец на месте: ' + m1);
 ok(await g.page.evaluate(() => fetch('https://piksiki.github.io/').then(() => false, () => true)), 'обновлённая игра тоже не ходит в сеть'); await g.page.screenshot({ path: path.join(out, tag + '-3.png') }); await g.app.close(); await wait(1500);
 g = await start(env); ok((await mark())[0] === '99.0.0', 'и после перезапуска новая');
-put('99.1.0', '<!doctype html><title>пусто</title>'); await chk(); ok((await grab()).ok === 1, 'скачали неработающую'); await until(async () => (await g.page.evaluate(() => window.pixiesReady)) === 1, 'вернулась рабочая версия'); await wait(1500);
-ok((await mark())[1] === 'Проверка', 'питомец и тут на месте'); ok(!(await chk()).next, 'неработающую больше не предлагает'); await g.app.close(); srv.close();
+put('99.1.0', '<!doctype html><title>пусто</title>'); await chk(); ok((await grab()).ok === 1, 'скачали неработающую'); await until(async () => (await g.page.title()) === 'пусто', 'неработающая открылась'); await until(async () => (await g.page.evaluate(() => window.pixiesReady)) === 1, 'вернулась рабочая версия'); await wait(1500);
+const m2 = await mark(); ok(m2[0] === '99.0.0' && m2[1] === 'Проверка', 'это прошлая рабочая, и питомец на месте: ' + m2); ok(!(await chk()).next, 'неработающую больше не предлагает'); await g.app.close(); srv.close();
