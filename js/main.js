@@ -91,10 +91,10 @@ function begin() {
   fillQuests(); Snd.mode = S.sound; const h = offline(); resetPose(); P.busy = P.lock = false; refresh(); syncUI(); renderSheet(true); layout(); save(); keepSave();
   if (S.pet.sleep) { if (S.pet.energy >= 100) wake(true); else sleepNow(); } else Snd.setSong('home'); if (h > .5 && S.pet.st) setTimeout(() => say(h > 8 ? 'Ты вернулся!!! Я считал пылинки!' : 'О! Я скучал!', 3), 600); if (S.pet.st) setTimeout(dropGift, 2500);
 }
-function boot(id) { noSave = true; stopActs(); if (game) endGame('home'); const d = load(id); noSave = false; if (!d) { if (S) regMine(S); return toast('Это сохранение не открылось'); } S = d; Prof.cur = id; if (!Prof.list.includes(id)) Prof.list.push(id); saveProf(); hideModal(); begin(); }
+function boot(id) { noSave = true; stopActs(); if (game) endGame('home'); const d = load(id); noSave = false; if (!d) { if (S) regMine(S); return toast('Это сохранение не открылось'); } S = d; Prof.cur = id; if (!Prof.list.includes(id)) Prof.list.push(id); saveProf(); hideModal(); begin(); Cloud.st = ''; Cloud.at = 0; Cloud.wait = 0; setTimeout(() => Cloud.back(), 0); }
 buildUI(); logos(); layout(); addEventListener('resize', layout); if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 if (Prof.cur && ls.get(SKEY(Prof.cur))) boot(Prof.cur); if (!S) { const o = Prof.list.find(i => load0(i)); if (o) boot(o); } if (!S) startScreen();
-addEventListener('visibilitychange', () => { if (document.hidden) save(1); }); addEventListener('pagehide', () => save(1));
+addEventListener('visibilitychange', () => { if (document.hidden) { save(1); Cloud.hide(); } else Cloud.back(); }); addEventListener('pagehide', () => { save(1); Cloud.hide(); }); addEventListener('hashchange', () => Cloud.hash()); Cloud.hash();
 let last = performance.now(), acc = 0;
 function frame(n) { requestAnimationFrame(frame); acc = Math.min(.1, (n - last) / 1000); last = n; if (banT > 0) { banT -= acc; if (banT <= 0) $('#ban').hidden = true; } update(acc); draw(); Snd.tick(); }
 requestAnimationFrame(frame);

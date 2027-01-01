@@ -462,7 +462,7 @@ function update(dt) {
   else if (scene === 'home') updHome(dt);
   else if (scene === 'shop') Shop.update(dt);
   if (S.pet.st < 4 && S.pet.gp >= NEED[S.pet.st] && scene === 'home' && !P.busy && !edit && !S.pet.sleep && $('#modal').hidden) evolve();
-  if ((saveT += dt) > 4) { saveT = 0; liveTick(); save(1); refresh(); }
+  if ((saveT += dt) > 4) { saveT = 0; liveTick(); save(1); Cloud.tick(4); refresh(); }
 }
 function updHome(dt) {
   const p = S.pet; updGuest(dt); bagTick(); const play = ballTick(dt);

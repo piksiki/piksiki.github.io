@@ -351,3 +351,6 @@ button,.it,.btn,select{cursor:var(--cur)}
 @media (max-width:480px),(max-height:520px){#saved{font-size:0;gap:0;padding:3px 6px}#saved.bad{font-size:15px;gap:5px}}
 @media (prefers-reduced-motion:reduce){#saved{animation:none}}
 .row.pl{flex-wrap:wrap}.row.pl .t{min-width:150px}
+/* облако */
+#mbox .qr{display:block;margin:10px auto;width:min(230px,64vw);image-rendering:pixelated;box-shadow:0 0 0 3px var(--ink)}#mbox .mgw{font-size:25px;font-weight:600;line-height:1.1;user-select:all}
+.cface{display:flex;flex-direction:column;align-items:center;gap:4px}.cface b{font-size:24px}#mbox .two button img{object-fit:contain}
