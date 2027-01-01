@@ -1,20 +1,21 @@
 'use strict';
 /* ---------- новый адрес: питомцы переезжают со старого сайта одной кнопкой ---------- */
 /* Сохранения привязаны к адресу, поэтому старый сайт отдаёт их новому в хвосте ссылки после #. На серверы этот хвост не уходит. */
-const HOME = 'https://ooosanpauluyeah.github.io/Pixies/';
+const HOME = 'https://piksiki.github.io/', HOME1 = 'https://ooosanpauluyeah.github.io/Pixies/';
 const Move = {
-  old: () => /\.onrender\.com$/.test(location.hostname),
+  old: () => /\.onrender\.com$|^ooosanpauluyeah\.github\.io$/.test(location.hostname),
   async zip(t, back) { const s = new Blob([t]).stream().pipeThrough(back ? new DecompressionStream('deflate-raw') : new CompressionStream('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()); },
   b64(u) { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
   un64: t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
   async pack() { const ids = [Prof.cur, ...Prof.list.filter(i => i !== Prof.cur)].filter(i => i && load0(i)), t = JSON.stringify({ dev: Cloud.dev, p: ids.map(i => ({ i, s: ls.get(SKEY(i)), c: Cloud.meta(i) })) }); return window.CompressionStream ? 'z' + this.b64(await this.zip(t)) : 'r' + this.b64(new TextEncoder().encode(t)); },
-  async go() { save(1); Cloud.hide(); const h = await this.pack(); if (h.length > 1.8e6) { modal('<h2>Слишком большой багаж</h2><p>Рисунков так много, что в ссылку они не влезли. Соберите чемодан, а на новом сайте выберите «У меня уже есть питомец».</p>', [['Собрать чемодан', () => { ACT.psave(); }, 'pink'], ['Закрыть', () => {}, 'white']]); return; } ls.set('pixies-moved', '1'); location.href = HOME + '#m' + h; },
+  async go() { save(1); Cloud.hide(); const h = await this.pack(); if (h.length > 1.8e6) { modal('<h2>Слишком большой багаж</h2><p>Рисунков так много, что в ссылку они не влезли. Соберите чемодан, а на новом сайте выберите «У меня уже есть питомец».</p>', [['Собрать чемодан', () => { ACT.psave(); }, 'pink'], ['Закрыть', () => {}, 'white']]); return; } ls.set('pixies-moved', HOME); location.href = HOME + '#m' + h; },
   /* true: дальше адресом страницы никто не занимается */
   start() {
     const m = /^#m([zr])([\w-]+)$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); this.come(m[1], m[2]); return true; }
     if (!this.old()) return false; if (!Prof.list.some(i => load0(i))) { location.replace(HOME + location.hash); return true; }
-    if (/^#p[0-9a-f]{8}$/.test(location.hash)) return false; const been = ls.get('pixies-moved'), n = Prof.list.filter(i => load0(i)).length;
-    modal(`<h2>Пиксики переехали!</h2><div class="big">${img(uiCv('home'), 'style="height:84px;width:auto"')}</div><p>${been ? 'Питомцы уже перебрались в новый дом. Загляните к ним.' : `У игры новый адрес. ${n > 1 ? 'Все ваши питомцы, дома и вещи поедут' : `${esc(String(S.pet.name).slice(0, 14))}, дом и все вещи поедут`} с вами.`}</p>`, [been ? ['В новый дом', () => { location.href = HOME; return false; }, 'pink'] : ['Переехать', () => { this.go(); return false; }, 'pink'], been ? ['Перевезти ещё раз', () => { this.go(); return false; }, 'white'] : ['Не сейчас', () => {}, 'white']]); return true;
+    if (/^#p[0-9a-f]{8}$/.test(location.hash)) return false; /* '1': питомцы уехали на первый новый адрес, самая свежая игра там, и он сам предложит ехать дальше */
+    const was = ls.get('pixies-moved'), been = was === '1' ? HOME1 : was === HOME ? HOME : '', n = Prof.list.filter(i => load0(i)).length;
+    modal(`<h2>Пиксики переехали!</h2><div class="big">${img(uiCv('home'), 'style="height:84px;width:auto"')}</div><p>${been ? 'Питомцы уже перебрались в новый дом. Загляните к ним.' : `У игры новый адрес. ${n > 1 ? 'Все ваши питомцы, дома и вещи поедут' : `${esc(String(S.pet.name).slice(0, 14))}, дом и все вещи поедут`} с вами.`}</p>`, [been ? ['В новый дом', () => { location.href = been; return false; }, 'pink'] : ['Переехать', () => { this.go(); return false; }, 'pink'], been ? ['Перевезти ещё раз', () => { this.go(); return false; }, 'white'] : ['Не сейчас', () => {}, 'white']]); return true;
   },
   async come(z, b) {
     const no = () => modal('<h2>Переезд не удался</h2><p>Ссылка не прочиталась. На старом сайте всё цело, попробуйте ещё раз.</p>', [['Понятно', () => { if (!S) setTimeout(() => startScreen(), 0); }]]); let d, L = [];
