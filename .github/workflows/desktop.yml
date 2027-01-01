@@ -15,7 +15,8 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, name: Windows }
-          - { os: macos-latest, name: Mac }
+          # Mac с чипом Apple на GitHub бывает часами не дождаться; приложение общее, его собирает и Intel
+          - { os: macos-15-intel, name: Mac }
           - { os: ubuntu-latest, name: Linux }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
@@ -82,6 +83,26 @@ jobs:
             desktop/dist/Piksiki-*.AppImage
           if-no-files-found: error
           compression-level: 0
+
+  # то же приложение на чипе Apple; релиз эту проверку не ждёт
+  mac-apple:
+    name: Mac с чипом Apple
+    needs: build
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    defaults: { run: { working-directory: desktop, shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
+        with: { name: setup-Mac, path: desktop/dist }
+      - run: npm install --no-audit --no-fund --no-save playwright-core@1.66.1 --omit=dev
+      - run: |
+          hdiutil attach dist/Piksiki-Mac.dmg -mountpoint /tmp/dmg -nobrowse -quiet
+          cp -R /tmp/dmg/Piksiki.app /Applications/; uname -m
+          node test.mjs /Applications/Piksiki.app/Contents/MacOS/Piksiki shots
 
   release:
     name: Релиз
