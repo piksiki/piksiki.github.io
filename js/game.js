@@ -6,7 +6,8 @@ const ROOMS = ['living', 'kitchen', 'bed', 'bath', 'garden', 'yard'];
 /* под открытым небом: 1 палисадник, 2 задний двор */
 const outOf = r => r === 'garden' ? 1 : r === 'yard' ? 2 : 0, isOut = r => outOf(r) > 0;
 const RN = { living: 'Гостиная', kitchen: 'Кухня', bed: 'Спальня', bath: 'Ванная', garden: 'Палисадник', yard: 'Задний двор' };
-const NEED = [14, 90, 280, 560];
+/* секунды до следующего возраста. Забота и игры добавляют сверху */
+const NEED = [14, 900, 3000, 7200], NEED0 = [14, 90, 280, 560];
 /* сколько вещей помещается в комнату */
 const IMAX = 60;
 const NAMES = ['Пломбир', 'Плюшка', 'Кефир', 'Бублик', 'Зюзя', 'Тефтель', 'Мармелад', 'Пончик', 'Изюм', 'Кнопка', 'Фунтик', 'Пельмень', 'Ириска', 'Шуруп', 'Батон'];
@@ -14,7 +15,7 @@ const NAMES = ['Пломбир', 'Плюшка', 'Кефир', 'Бублик', '
 const REC0 = ['omelet', 'blini', 'pelmeni', 'salad', 'sandwich', 'cake', 'pizza'];
 const I = (id, x, y, f = 0) => ({ id, x, y, f });
 function newPet(name, egg) {
-  return { name, egg, sp: null, st: 0, gp: 0, mist: 0, tot: 0, games: 0, sweets: 0, ufo: 0, hunger: 60, happy: 70, clean: 90, energy: 90, sick: 0, sleep: 0, kg: 1, born: Date.now(), wear: { hat: null, eyes: null, neck: null, back: null, make: [] }, dye: null, love: null, act: {} };
+  return { name, egg, sp: null, st: 0, gp: 0, mist: 0, tot: 0, games: 0, sweets: 0, ufo: 0, hunger: 60, happy: 70, clean: 90, energy: 90, sick: 0, sleep: 0, kg: 1, born: Date.now(), wear: { hat: null, eyes: null, neck: null, back: null, make: [] }, dye: null, love: null, act: {}, ev2: 1 };
 }
 function fresh() {
   return {
@@ -55,7 +56,7 @@ function tidy(d) {
   o.poops = (Array.isArray(d.poops) ? d.poops : []).slice(0, 5).filter(p => isObj(p) && ROOMS.includes(p.r)).map(p => ({ r: p.r, x: num0(p.x, 90, 10, 180) | 0, y: num0(p.y, 146, 120, 166) | 0 }));
   if (isObj(d.rooms)) for (const r of ROOMS) { const q = d.rooms[r]; if (!isObj(q) || !Array.isArray(q.items)) continue; o.rooms[r] = { wall: has(isOut(r) ? OUT : WALLS)(q.wall) ? q.wall : f.rooms[r].wall, floor: isOut(r) ? '' : has(FLOORS)(q.floor) ? q.floor : f.rooms[r].floor, items: q.items.slice(0, IMAX).filter(i => isObj(i) && has(FURN)(i.id)).map(i => ({ id: i.id, x: num0(i.x, 96, 0, 192) | 0, y: num0(i.y, 140, 0, 168) | 0, f: i.f ? 1 : 0, off: i.off ? 1 : 0, ...(has(PAINTS)(i.c) ? { c: i.c } : {}), ...itTidy(i, i) })) }; }
   const p = d.pet, n = newPet(String(p.name || 'Пиксик').slice(0, 14), num0(p.egg, 0, 0, 4) | 0); ['gp', 'mist', 'tot', 'games', 'sweets', 'ufo', 'born'].forEach(k => { n[k] = num0(p[k], n[k], 0, 1e14); }); ['hunger', 'happy', 'clean', 'energy'].forEach(k => { n[k] = num0(p[k], n[k], 0, 100); }); n.sick = num0(p.sick, 0, 0, 2) | 0; n.sleep = p.sleep ? 1 : 0; n.kg = num0(p.kg, 1, 1, 99);
-  if (has(SPEC)(p.sp)) { n.sp = p.sp; n.st = SPEC[p.sp].st; } n.dye = has(DYES)(p.dye) ? p.dye : null; n.love = has(FOOD)(p.love) ? p.love : null; n.act = cnt(p.act, k => ACTS.includes(k)); if (isObj(p.wear)) { for (const k of ['hat', 'eyes', 'neck', 'back']) if (has(WEAR)(p.wear[k]) && WEAR[p.wear[k]].c === k) n.wear[k] = p.wear[k]; n.wear.make = arr(p.wear.make, k => has(WEAR)(k) && WEAR[k].c === 'make'); }
+  if (has(SPEC)(p.sp)) { n.sp = p.sp; n.st = SPEC[p.sp].st; } if (!p.ev2 && n.st) n.gp = Math.min(.95, n.gp / NEED0[n.st] || 0) * (NEED[n.st] || 0); n.dye = has(DYES)(p.dye) ? p.dye : null; n.love = has(FOOD)(p.love) ? p.love : null; n.act = cnt(p.act, k => ACTS.includes(k)); if (isObj(p.wear)) { for (const k of ['hat', 'eyes', 'neck', 'back']) if (has(WEAR)(p.wear[k]) && WEAR[p.wear[k]].c === k) n.wear[k] = p.wear[k]; n.wear.make = arr(p.wear.make, k => has(WEAR)(k) && WEAR[k].c === 'make'); }
   if (isObj(d.skin)) for (const k in d.skin) if (has(FURN)(k) && Array.isArray(d.skin[k])) o.skin[k] = d.skin[k].filter(c => has(PAINTS)(c)).slice(0, 20);
   o.pet = n; return o;
 }
@@ -168,7 +169,7 @@ function toast(t, img) {
 
 /* ---------- экономика, задания, достижения ---------- */
 /* что питомец делал на текущей стадии: от этого зависит следующая форма */
-const ACTS = ['bath', 'cook', 'town', 'craft', 'deco', 'wish', 'fit', 'pet', 'toy', 'battle'];
+const ACTS = ['bath', 'cook', 'town', 'craft', 'deco', 'wish', 'fit', 'pet', 'toy', 'battle', 'bouq', 'tv'];
 const QUESTS = [
   { k: 'feed', n: 3, r: 40, t: 'Покормить питомца 3 раза' }, { k: 'game', n: 2, r: 70, t: 'Сыграть в 2 мини-игры' },
   { k: 'pet', n: 15, r: 35, t: 'Погладить 15 раз' }, { k: 'bath', n: 1, r: 35, t: 'Устроить купание' },
@@ -183,7 +184,7 @@ const QUESTS = [
 ];
 const ACH = [
   ['feed', 25, 'Личный повар', 'Накормить 25 раз', 100], ['pet', 200, 'Заглаженный', 'Погладить 200 раз', 120], ['game', 15, 'Киберспортсмен', 'Сыграть 15 раз', 150],
-  ['gagkind', 10, 'Любитель цирка', 'Открыть 10 разных приколов', 200], ['form', 8, 'Биолог', 'Открыть 8 форм питомцев', 250], ['form', 20, 'Профессор пиксиков', 'Открыть 20 форм питомцев', 600], ['furn', 15, 'Хомяк-дизайнер', 'Купить 15 предметов для дома', 200],
+  ['gagkind', 10, 'Любитель цирка', 'Открыть 10 разных приколов', 200], ['form', 8, 'Биолог', 'Открыть 8 форм питомцев', 250], ['form', 20, 'Профессор пиксиков', 'Открыть 20 форм питомцев', 600], ['form', 40, 'Академик пиксиков', 'Открыть 40 форм питомцев', 1500], ['furn', 15, 'Хомяк-дизайнер', 'Купить 15 предметов для дома', 200],
   ['wearbuy', 10, 'Икона стиля', 'Купить 10 вещей или красок', 200], ['poop', 20, 'Говорящий с кучками', 'Убрать 20 кучек', 100], ['evo', 4, 'Дедушка Дарвин', 'Пройти 4 эволюции', 150],
   ['throw', 20, 'Космическая программа', 'Уронить питомца 20 раз (он не против)', 80], ['spent', 3000, 'Кошелёк худеет', 'Потратить 3000 монет', 200], ['cook', 10, 'Шеф-повар', 'Приготовить 10 блюд', 200], ['stick', 25, 'Липкие пальцы', 'Собрать 25 разных наклеек', 250], ['boss', 3, 'Гроза Большого Аппетита', 'Победить 3 боссов пикси-квеста', 400],
   ['ball', 100, 'Вечный двигатель', 'Набрать 100 касаний мяча', 150], ['bouq', 5, 'Повелитель пионов', 'Собрать 5 букетов', 150], ['water', 15, 'Зелёная лапка', 'Полить растения 15 раз', 150], ['mow', 5, 'Повелитель газона', 'Подстричь весь двор 5 раз', 200], ['grow', 15, 'Садовник года', 'Вырастить 15 цветов на грядках', 250], ['zoo', 15, 'Лучший сосед', 'Покормить маленьких соседей 15 раз', 200],
@@ -236,7 +237,7 @@ function offline() {
   if (h < .02 || p.st === 0) return 0;
   const d = (k, r) => { p[k] = Math.max(Math.min(p[k], 18), p[k] - r * h); };
   d('hunger', 9); d('happy', 6); d('clean', 5); p.energy = Math.min(100, p.energy + 25 * h);
-  if (p.st < 4) p.gp += Math.min(60, h * 20);
+  if (p.st < 4) p.gp += Math.min(900, h * 120);
   if (h > 3 && S.poops.length < 2) S.poops.push({ r: 'living', x: ri(40, 150), y: ri(136, 158) });
   return h;
 }
@@ -384,17 +385,6 @@ function landPet() {
 function gag(id) { ev('gag'); if (!S.gags[id]) { ev('gagkind'); toast(`Новый прикол: «${GAGN[id]}»`, uiIcon('mask')); coins(10); } if (!S.gags[id] || Math.random() < .08) giveSticker(); S.gags[id] = (S.gags[id] || 0) + 1; grow(5); }
 
 /* ---------- эволюция ---------- */
-function nextForm() {
-  const p = S.pet, w = p.wear, worn = ['hat', 'eyes', 'neck', 'back'].filter(k => w[k]).length + w.make.length;
-  const n = k => (p.act && p.act[k]) || 0;
-  if (p.st === 0) return pick(TREE.baby);
-  if (p.st === 1) return p.sweets > 2 ? 'barash' : n('bath') > 1 ? 'plyuh' : p.mist < 2 ? 'myakish' : 'kolyuch';
-  if (p.st === 2) return n('cook') > 1 ? 'bambusha' : n('town') > 3 ? 'ryzhik' : p.games > 1 ? 'zhuzha' : p.mist < 2 ? 'kotosha' : 'luzhik';
-  if (p.ufo) return 'kosmik'; if (n('craft')) return 'bipbop'; if (n('deco') > 1) return 'tortusha'; if (n('wish') > 2) return 'meduzik'; if (n('fit') > 7) return 'arbuzavr';
-  if (worn > 2 && w.make.length) return 'edinorog';
-  if (p.tot > 5) return 'prizrak';
-  return { kotosha: n('pet') > 59 ? 'sovunya' : p.mist < 2 ? 'zvezdokot' : 'zefirka', zhuzha: p.games > 2 ? 'drakosha' : n('toy') > 4 ? 'porhunya' : 'medunya', luzhik: n('bath') > 2 ? 'aksolik' : p.sweets > 3 ? 'gribusha' : 'kvakich', ryzhik: n('battle') > 3 ? 'ognehvost' : 'lunolis', bambusha: n('cook') > 2 ? 'dimsam' : 'oblakun' }[p.sp] || 'kvakich';
-}
 function evolve() {
   const p = S.pet, to = nextForm(), from = p.sp, egg = p.st === 0;
   P.x = clamp(P.x, 50, 142); P.y = 146; Snd.setSong('');
