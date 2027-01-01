@@ -397,4 +397,4 @@ body.dun #toast{top:auto;bottom:8px;left:8px;right:84px;align-items:flex-start;t
 @media (max-width:699px){.layl{max-height:none;flex-wrap:nowrap;overflow:auto hidden;padding:9px 12px 4px 2px}.lays{margin-bottom:8px}.lays>b{margin:0;font-size:16px}}
 /* телевизор: кнопки по краям, чтобы не закрывать зрителя и ручки */
 .tvon #hud:not([hidden])~#exit{top:4px}.tvon #tools{justify-content:space-between;padding:0 8px}
-@media (max-width:560px){.tvon #tools .btn{font-size:13px}.tvon #hud span{max-width:64vw;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:560px){.tvon #tools{gap:6px}.tvon #tools .btn{font-size:13px}.tvon #tools .btn:last-child{margin-left:auto}.tvon #exit{font-size:0;gap:0;padding:2px 6px 4px;min-height:38px;min-width:40px;justify-content:center}.tvon #exit .bi{margin:0}.tvon #hud span{max-width:64vw;overflow:hidden;text-overflow:ellipsis}}

@@ -39,6 +39,10 @@ jobs:
           $exe = (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter Piksiki.exe | Select-Object -First 1).FullName
           "Установлено: $exe"
           node test.mjs $exe shots; if ($LASTEXITCODE) { exit 1 }
+          Start-Process dist/Piksiki-Windows.exe -ArgumentList '/S' -Wait
+          if (@(Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter Piksiki.exe).Count -ne 1 -or -not (Test-Path $exe)) { throw 'поверх старой версии встало не туда' }
+          if (-not (Test-Path "$env:APPDATA/Piksiki/Local Storage")) { throw 'после установки поверх пропали сохранения' }
+          'установка поверх: та же папка, сохранения на месте'
           $d = [Environment]::GetFolderPath('Desktop'); $m = [Environment]::GetFolderPath('Programs')
           Get-ChildItem $d, $m -Recurse -Filter *.lnk | Where-Object Name -match 'Пиксики' | ForEach-Object { "ярлык: $($_.FullName)" }
           if (-not (Test-Path "$d/Пиксики.lnk")) { throw 'нет ярлыка на рабочем столе' }
@@ -73,6 +77,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { path: 'desktop/shots/*-2.png', archive: false, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { path: 'desktop/shots/*-3.png', archive: false, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
         with:
           name: setup-${{ matrix.name }}

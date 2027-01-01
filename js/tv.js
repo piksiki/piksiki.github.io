@@ -106,9 +106,9 @@ class TV {
   /* у каждого канала своя память g, она начинается заново при переключении */
   set(i, first) {
     this.i = (i + TVC.length) % TVC.length; S.tvc = this.i; this.noise = .38; this.seen = 0; this.ln = 2.2; hideSay(); this.g = { it: this.it, t: 0, cap: s => this.cap(s), react: (e, h) => this.react(e, h) }; this.ang = (this.ang || 0) + 1.2; if (!first) { Snd.tone(300, .04, 'square', .2); Snd.noise(.22, .07, 0, 2600); } hud([`${this.i + 1}. ${this.ch.n}`]);
-    tools([['Канал −', () => this.set(this.i - 1), false, 'white'], ['Канал +', () => this.set(this.i + 1), false, 'pink'], ...(innerWidth < 700 ? [['Программа', () => openSheet('tv'), false, 'mint']] : [])]); if (!first) renderSheet();
+    const ph = innerWidth < 700; tools([[ph ? '−' : 'Канал −', () => this.set(this.i - 1), false, 'white'], ...(ph ? [['Программа', () => openSheet('tv'), false, 'mint']] : []), [ph ? '+' : 'Канал +', () => this.set(this.i + 1), false, 'pink']]); if (!first) renderSheet();
   }
-  cap(s) { sayAt = [(TVX + TVW) / 2, 102]; say(s, Math.max(2.6, s.length * .075)); this.ln = 7; }
+  cap(s) { sayAt = [(TVX + TVW) / 2, 125]; say(s, Math.max(2.6, s.length * .075)); this.ln = 7; }
   react(e, hop) { this.re = { e, t: 1.8 }; if (this.awake && hop) { this.hop = hop > 1 ? 1 : .6; if (e === 'wow') Snd.play('hop'); } }
   update(dt) {
     this.t += dt; const g = this.g; g.t += dt; const k = lens; k.k += (1 - k.k) * Math.min(1, dt * 4.5); k.x += (96 - k.x) * Math.min(1, dt * 4.5); k.y += (84 - k.y) * Math.min(1, dt * 4.5);

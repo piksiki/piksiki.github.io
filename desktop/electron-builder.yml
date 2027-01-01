@@ -5,6 +5,8 @@ copyright: Пиксики
 directories: { output: dist, buildResources: build }
 files:
   - main.js
+  - preload.js
+  - updater.js
   - package.json
   - { from: ../offline, to: ., filter: [pixies.html] }
   - { from: build, to: ., filter: [icon.png] }
@@ -15,9 +17,10 @@ win:
   icon: build/icon.ico
 nsis:
   artifactName: Piksiki-Windows.exe
-  oneClick: false
+  # одно нажатие и без вопросов; поверх старой версии ставится в ту же папку
+  oneClick: true
   perMachine: false
-  allowToChangeInstallationDirectory: true
+  runAfterFinish: true
   shortcutName: Пиксики
   uninstallDisplayName: Пиксики
   createDesktopShortcut: always

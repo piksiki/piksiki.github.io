@@ -2,13 +2,13 @@
 """Офлайн-версия: вся игра одним файлом и три архива, для Windows, macOS и Linux.
    python3 tools/offline/build.py   →  offline/
 Шрифты кладутся внутрь, если лежат в tools/offline/fonts (см. fonts.css там же)."""
-import base64, io, pathlib, plistlib, re, shutil, zipfile
+import base64, hashlib, io, json, pathlib, plistlib, re, shutil, zipfile
 from PIL import Image
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 OUT = ROOT / 'offline'
-VERSION = '1.0'
+VERSION = json.loads((ROOT / 'desktop/package.json').read_text('utf8'))['version']
 
 
 def sub(text, a, b, n=1):
@@ -42,6 +42,8 @@ def page():
             js = sub(js, 'Можно просто закрыть вкладку, питомец дождётся вас здесь', 'Прямо в этот компьютер, интернет не нужен')
             js = sub(js, 'Браузеру не хватает места или это приватное окно', 'Не хватает места на диске или это приватное окно')
             js = sub(js, "'Играть на другом устройстве'", "'Копия и переезд'")
+        if name == 'js/update.js':
+            js = sub(js, "const GAMEV = '';", f"const GAMEV = '{VERSION}';")
         assert '</script' not in js.lower(), name
         return '<script>\n' + js + '\n</script>'
     h, n = re.subn(r'<script src="([^"]+)"></script>', script, h)
@@ -88,12 +90,24 @@ def archive(name, files):
     print(f'{p.relative_to(ROOT)}  {p.stat().st_size // 1024} КБ')
 
 
+def latest(game):
+    """Записка для установленной программы: какая версия сейчас на сайте и что в ней нового."""
+    shell = re.search(r'const SHELL = (\d+)', (ROOT / 'desktop/updater.js').read_text('utf8'))
+    news = re.search(r'\*\*Новое в [^\n]*\n((?:- [^\n]*\n)+)', (ROOT / 'desktop/release.md').read_text('utf8'))
+    (OUT / 'latest.json').write_text(json.dumps({
+        'v': VERSION, 'sha': hashlib.sha256(game).hexdigest(), 'size': len(game), 'shell': int(shell[1]),
+        'news': [s[2:] for s in news[1].strip().split('\n')]}, ensure_ascii=False, indent=1) + '\n', 'utf8')
+    print('offline/latest.json  версия', VERSION)
+
+
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
     game, sh = page().encode(), (HERE / 'play.sh').read_bytes()
     (OUT / 'pixies.html').write_bytes(game)
     print(f'offline/pixies.html  {len(game) // 1024} КБ')
+
+    latest(game)
 
     readme = lambda how, where: README.format(how=how, where=where)
     cmd = (HERE / 'play.cmd').read_bytes().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
