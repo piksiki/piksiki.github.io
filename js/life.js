@@ -15,7 +15,7 @@ function shopPreview(c, k) {
 }
 const uid = (p, L) => { let n = 1; while (L.some(q => q.id === p + n)) n++; return p + n; };
 function adopt(o) { const l = { id: uid('l', S.live), at: Date.now(), ...o }; S.live.push(l); regLive(l); const ok = autoPlace(l.id); ev('furn'); save(); return ok; }
-const swRow = (a, on, n) => `<h3>${n}</h3><div class="grid tight">${Object.entries(FCOL).map(([k, o]) => card(a + k, `<i class="sw" style="background:${o[1]}"></i>`, o[0], '', on === k ? 'on' : '')).join('')}</div>`;
+const swRow = (a, on, n) => `<h3>${n}${FCOL[on] ? ': ' + FCOL[on][0].toLowerCase() : ''}</h3><div class="sws">${Object.entries(FCOL).map(([k, o]) => `<button type="button" class="it ${on === k ? 'on' : ''}" data-a="${a + k}" title="${o[0]}" aria-label="${o[0]}"><i class="sw" style="background:${o[1]}"></i></button>`).join('')}</div>`;
 const barOf = v => `<div class="lbar"><i style="width:${Math.round(v)}%;background:${v < 30 ? '#f0285e' : v < 55 ? '#ffb52e' : '#59c96a'}"></i></div>`;
 
 const shopV0 = VIEW.shop;
