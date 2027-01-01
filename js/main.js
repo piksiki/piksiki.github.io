@@ -18,8 +18,9 @@ function touchItem(it) {
   if (o.live) return liveTouch(it);
   if (o.art) { Snd.play('tap'); return artView(o.art); }
   if (o.bouq) { fx('petal', it.x, it.y - o.h * .7, 9, { vy: 12, vx: 14, life: 2, sway: 14, w: o.w / 3 }); Snd.play('magic'); if (S.pet.st && !P.busy) say(pick(['Пахнет праздником!', 'Это мне? Мне!', 'Нюх-нюх. Апчхи!']), 2); return; }
-  if (o.glow) { it.off = it.off ? 0 : 1; Snd.tone(it.off ? 420 : 760, .05, 'square', .14); if (!it.off) fx('spark', it.x, it.y - o.h + 8, 4); ev('lamp'); save(); if (!o.use) return; }
+  if (o.glow) { it.off = it.off ? 0 : 1; Snd.tone(it.off ? 420 : 760, .05, 'square', .14); if (!it.off) fx('spark', it.x, it.y - o.h + 8, 4); ev('lamp'); save(); if (!o.use && !o.say) return; }
   if (o.use && !S.pet.sleep) return useItem(it);
+  if (touchDecor(it)) return;
   if (it.id === 'clock') { say(`Сейчас ${new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })}`, 2); Snd.play('call'); }
   else if (['plant1', 'tree', 'flowers', 'flowerbed'].includes(it.id)) { fx('leaf', it.x, it.y - o.h * .6, 7, { vy: 10, g: 20, life: 1.6, sway: 14, w: o.w / 3 }); Snd.play('rub'); if (it.id === 'tree' && Math.random() < .35 && (!S.appT || Date.now() - S.appT > 6e4)) { S.appT = Date.now(); S.food.strawb = (S.food.strawb || 0) + 1; toast('С яблони упала… клубника?!', src(foodSprite('strawb'))); } }
   else if (it.id === 'sakura') { fx('petal', it.x, it.y - 44, 16, { vy: 12, vx: 20, life: 3, sway: 18, w: 22 }); Snd.play('magic'); }
@@ -67,7 +68,7 @@ const endPtr = e => {
   Town.held = null;
   if (scene === 'game' && game && game.multi) { ptr = null; return game.up(e.pointerId); }
   if (!ptr) return; const p = ptr; ptr = null; if (scene === 'game') return game && !game.ended && game.up(); if (scene === 'shop' && Shop.k === 'market') return Market.up(); if (p.ball) return ballUp(); if (p.yd) return Yard.up(); if (p.sw) return Swipe.end(performance.now() - p.st > 120 ? 0 : p.vx);
-  if (P.grab) return dropPet(); if (edit) { if (p.grip) { Grip.g = null; if (edit.sel) edit.sel.wob = T; Snd.play('place'); ev('move'); save(); return; } if (p.next && p.next !== edit.sel && !p.moved) { painting = false; edit.sel = p.next; edit.hl = T; renderSheet(); return; } if (p.moved) { ev('move'); p.it.wob = T; Snd.play('place'); save(); } return; } if (scene !== 'home') return;
+  if (P.grab) return dropPet(); if (edit) { if (p.grip) { Grip.g = null; if (edit.sel) edit.sel.wob = T; Snd.play('place'); ev('move'); save(); return; } if (p.next && p.next !== edit.sel && !p.moved) { painting = false; edit.sel = p.next; edit.hl = T; renderSheet(); return; } if (p.moved) { ev('move'); const on = snapShelf(p.it); if (on) { fx('mini', p.it.x, p.it.y, 3); } p.it.wob = T; Snd.play('place'); save(); } return; } if (scene !== 'home') return;
   if (p.pet && !p.str && p.mv < 10) return poke();
   if (p.tap && p.mv < 10 && !P.lock) { const it = itemAt(p.x, p.y); if (it) return FURN[it.id].plot ? Yard.tapBed(it, p.x) : touchItem(it); if (p.y > FY + 6 && !S.pet.sleep && S.pet.st > 0 && !bath) { stopActs(); P.speed = 60; P.tx = clamp(p.x, 14, W - 14); P.ty = clamp(p.y, 126, 164); P.idle = 4; fx('dust', p.x, p.y, 2, { vy: -4, life: .4 }); } }
 };

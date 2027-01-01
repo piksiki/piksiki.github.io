@@ -80,7 +80,7 @@ const Shop = {
     if (this.lock || !this.cart.length) return;
     this.lock = true; const list = this.cart.slice(), total = this.sum(); renderSheet(); stopActs(); P.busy = true;
     await this.payFurn(list, total);
-    list.forEach(e => { if (e.t === 'furn') { S.furn[e.id] = (S.furn[e.id] || 0) + 1; ev('furn'); } else { S.own[e.t].push(e.id); ev('furn'); } });
+    list.forEach(e => { if (e.t === 'furn') { S.furn[e.id] = (S.furn[e.id] || 0) + 1; ev('furn'); figGot(e.id); } else { S.own[e.t].push(e.id); ev('furn'); } });
     if (list.length > 2 && Math.random() < .5) giveSticker();
     this.cart = []; this.lock = false; save(); refresh(); if (scene === 'shop') renderSheet();
   },

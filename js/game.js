@@ -30,7 +30,7 @@ function fresh() {
       garden: { wall: isWinter() ? 'winter' : 'meadow', floor: '', items: [I('tree', 32, 132), I('bench', 128, 130), I('mailbox', 176, 132)] },
       yard: { wall: 'meadow', floor: '', items: [I('g1', 42, 138), I('bbq', 158, 128), I('birdh', 30, 102), I('stones', 130, 158), I('frogs', 92, 126)] }
     },
-    poops: [], seen: {}, gags: {}, bag: {}, dishes: [], run: null, ing: { flour: 2, egg: 3, milkb: 1, meat: 1, bread: 1, tomato: 1, cheese: 1, sprink: 1, cherry: 1, mmarsh: 1 }, rec: REC0.slice(), stars: {}, stk: {}, page: [], crafts: [], art: [], live: [], bouq: [], stems: {}, yard: freshYard(), world: 0, fr: {}, ask: {}, chat: {}, guest: null, skin: {}, c: {}, ach: [], quests: [], gift: '', best: {}, album: []
+    poops: [], seen: {}, gags: {}, bag: {}, dishes: [], run: null, ing: { flour: 2, egg: 3, milkb: 1, meat: 1, bread: 1, tomato: 1, cheese: 1, sprink: 1, cherry: 1, mmarsh: 1 }, rec: REC0.slice(), stars: {}, stk: {}, page: [], crafts: [], art: [], live: [], bouq: [], stems: {}, fig: {}, figs: [], yard: freshYard(), world: 0, fr: {}, ask: {}, chat: {}, guest: null, skin: {}, c: {}, ach: [], quests: [], gift: '', best: {}, album: []
   };
 }
 let S = null;
@@ -47,7 +47,7 @@ function tidy(d) {
   o.t = num0(d.t, Date.now(), 0, Date.now()); ['coins', 'gen', 'world'].forEach(k => { o[k] = Math.floor(num0(d[k], f[k], 0, 1e7)); }); o.world = Math.min(o.world, 99); o.gen = Math.max(1, o.gen); o.sound = num0(d.sound, 2, 0, 2) | 0; o.light = d.light ? 1 : 0; if (ROOMS.includes(d.room)) o.room = d.room;
   o.crafts = (Array.isArray(d.crafts) ? d.crafts : []).slice(0, 24).filter(c => isObj(c) && /^x\d{1,3}$/.test(c.id) && Array.isArray(c.parts)).map(c => ({ id: c.id, n: String(c.n).slice(0, 24), use: has(USES)(c.use) ? c.use : 'none', parts: c.parts.slice(0, 24).filter(p => Array.isArray(p) && has(PART)(p[0])).map(p => [p[0], num0(p[1], 0, 0, 64) | 0, num0(p[2], 0, 0, 64) | 0, has(PAINTS)(p[3]) ? p[3] : 'pink']) })).filter(c => c.parts.length);
   o.art = tidyArt(d.art); tidyLive(d, o, cnt, has, arr); o.yard = tidyYard(d.yard); regMine(o);
-  o.food = cnt(d.food, has(FOOD)); o.furn = cnt(d.furn, has(FURN)); o.ing = cnt(d.ing, has(ING)); o.stk = cnt(d.stk, has(STK)); o.stars = cnt(d.stars, has(REC)); for (const k in o.stars) o.stars[k] = Math.min(3, o.stars[k]); o.gags = cnt(d.gags, has(GAGN)); o.seen = cnt(d.seen, has(SPEC)); o.c = cnt(d.c, k => /^\w{1,12}$/.test(k)); o.best = cnt(d.best, k => /^\w{1,12}$/.test(k)); o.fr = cnt(d.fr, k => RES.some(r => r.id === k));
+  o.food = cnt(d.food, has(FOOD)); o.furn = cnt(d.furn, has(FURN)); o.fig = cnt(d.fig, k => has(FURN)(k) && !!FURN[k].fig); o.figs = arr(d.figs, has(FIGSET)); o.ing = cnt(d.ing, has(ING)); o.stk = cnt(d.stk, has(STK)); o.stars = cnt(d.stars, has(REC)); for (const k in o.stars) o.stars[k] = Math.min(3, o.stars[k]); o.gags = cnt(d.gags, has(GAGN)); o.seen = cnt(d.seen, has(SPEC)); o.c = cnt(d.c, k => /^\w{1,12}$/.test(k)); o.best = cnt(d.best, k => /^\w{1,12}$/.test(k)); o.fr = cnt(d.fr, k => RES.some(r => r.id === k));
   o.rec = [...new Set([...REC0, ...arr(d.rec, has(REC))])]; o.bag = cnt(d.bag, k => has(FOOD)(k) || has(ING)(k)); for (const k in o.bag) o.bag[k] = Math.min(o.bag[k], 99); o.dishes = (Array.isArray(d.dishes) ? d.dishes : []).slice(0, 12).map(tidyDish).filter(Boolean); o.run = tidyRun(d.run); o.ach = arr(d.ach, x => ACH.some(a => a[2] === x)); o.toys = [...new Set([...f.toys, ...arr(d.toys, has(TOY))])]; const w = isObj(d.own) ? d.own : {}; o.own = { wear: arr(w.wear, has(WEAR)), dye: arr(w.dye, has(DYES)), wall: [...new Set([...f.own.wall, ...arr(w.wall, has(WALLS))])], floor: [...new Set([...f.own.floor, ...arr(w.floor, has(FLOORS))])], out: [...new Set([...f.own.out, ...arr(w.out, has(OUT))])] };
   o.quests = (Array.isArray(d.quests) ? d.quests : []).slice(0, 3).map(q => { const t = isObj(q) && QUESTS.find(x => x.k === q.k); return t && { k: t.k, n: t.n, base: num0(q.base, 0), said: q.said ? 1 : 0 }; }).filter(Boolean); o.gift = typeof d.gift === 'string' ? d.gift.slice(0, 10) : '';
   o.page = (Array.isArray(d.page) ? d.page : []).slice(0, 40).filter(p => isObj(p) && has(STK)(p.id)).map(p => ({ id: p.id, x: num0(p.x, 50, 0, 100), y: num0(p.y, 50, 0, 100) })); o.album = (Array.isArray(d.album) ? d.album : []).slice(0, 60).filter(a => isObj(a) && has(SPEC)(a.sp)).map(a => ({ sp: a.sp, name: String(a.name).slice(0, 14), gen: num0(a.gen, 1) | 0 }));
@@ -187,7 +187,7 @@ const ACH = [
   ['wearbuy', 10, 'Икона стиля', 'Купить 10 вещей или красок', 200], ['poop', 20, 'Говорящий с кучками', 'Убрать 20 кучек', 100], ['evo', 4, 'Дедушка Дарвин', 'Пройти 4 эволюции', 150],
   ['throw', 20, 'Космическая программа', 'Уронить питомца 20 раз (он не против)', 80], ['spent', 3000, 'Кошелёк худеет', 'Потратить 3000 монет', 200], ['cook', 10, 'Шеф-повар', 'Приготовить 10 блюд', 200], ['stick', 25, 'Липкие пальцы', 'Собрать 25 разных наклеек', 250], ['boss', 3, 'Гроза Большого Аппетита', 'Победить 3 боссов пикси-квеста', 400],
   ['ball', 100, 'Вечный двигатель', 'Набрать 100 касаний мяча', 150], ['bouq', 5, 'Повелитель пионов', 'Собрать 5 букетов', 150], ['water', 15, 'Зелёная лапка', 'Полить растения 15 раз', 150], ['mow', 5, 'Повелитель газона', 'Подстричь весь двор 5 раз', 200], ['grow', 15, 'Садовник года', 'Вырастить 15 цветов на грядках', 250], ['zoo', 15, 'Лучший сосед', 'Покормить маленьких соседей 15 раз', 200],
-  ['gen', 3, 'Династия', 'Вырастить 3 поколения', 300]
+  ['figs', 8, 'Коллекционер', 'Собрать 8 разных фигурок', 150], ['figs', 32, 'Хранитель витрины', 'Собрать все 32 фигурки', 800], ['gen', 3, 'Династия', 'Вырастить 3 поколения', 300]
 ];
 function ev(k, n = 1) {
   if (S.pet && ACTS.includes(k)) { const a = S.pet.act || (S.pet.act = {}); a[k] = (a[k] || 0) + n; }
@@ -528,10 +528,11 @@ function drawPetAt(c) {
 const POOP = make(16, 14, g => { g.p(q => { q.e(8, 11, 8, 3.6, '#b07848'); q.e(8, 7.5, 5.6, 3, '#b07848'); q.e(8.5, 4, 3.2, 2.4, '#b07848'); q.r(9, 0, 2, 3, '#b07848'); }); g.r(5, 7, 2, 2, '#ffffff').r(10, 7, 2, 2, '#ffffff'); g.r(6, 8, 1, 1, INK).r(10, 8, 1, 1, INK); g.r(7, 11, 3, 1, INK); });
 function itemRect(it) { const o = FURN[it.id]; if (it.s || it.r) { const b = itBox(it); return { x: Math.round(b.x - b.w / 2) - 1, y: Math.round(b.y - b.h / 2) - 1, w: Math.round(b.w) + 2, h: Math.round(b.h) + 2 }; } return { x: Math.round(it.x - o.w / 2) - 1, y: Math.round(it.y - o.h) - 1, w: o.w + 2, h: o.h + 2 }; }
 function drawItem(c, it) {
-  const o = FURN[it.id], live = o.live, f = Math.floor(T * (o.disco ? 5 : 2.6)), s = furnSprite(it.id, it.off ? 0 : f, it.c), r = itemRect(it), fit = it.s || it.r; let jx = 0;
+  const o = FURN[it.id], live = o.live, f = Math.floor(T * (o.disco ? 5 : 2.6)), s = furnSprite(it.id, it.off ? 0 : f, it.c), r = itemRect(it), fit = it.s || it.r; let jx = 0, jy = 0;
   if (it.wob) { const w = T - it.wob; if (w > .5 || w < 0) delete it.wob; else jx = Math.round(Math.sin(w * 40) * 2.4 * (1 - w * 2)); } r.x += jx;
+  if (it.hopT) { const w = (T - it.hopT) * 3; if (w > 1 || w < 0) delete it.hopT; else jy = -Math.round(Math.sin(w * 3.14) * 7); r.y += jy; }
   /* вещь другого размера или повёрнутая: рисунок пересобран точка в точку */
-  if (fit && !live && !o.plot) return drawFit(c, it, o, s, jx);
+  if (fit && !live && !o.plot) return drawFit(c, it, o, s, jx, 0, jy);
   if (o.sky) {
     const sk = skySprite(tod(), isWinter()), [a, b, w, h] = o.sky; c.save(); c.beginPath();
     if (it.id === 'window2') c.arc(r.x + 1 + 17, r.y + 1 + 17, 14, 0, 7); else c.rect(r.x + 1 + a, r.y + 1 + b, w, h);
@@ -539,19 +540,21 @@ function drawItem(c, it) {
     if (isWinter()) { c.fillStyle = '#fff'; for (let i = 0; i < 6; i++) c.fillRect(r.x + a + (i * 13 + Math.sin(T + i) * 3) % w, r.y + b + (T * 7 + i * 9) % h, 1, 1); }
     c.restore();
   }
-  if (['floor', 'small'].includes(o.c) && !it.onTop) shadow(c, it.x, it.y, r.w / 2 - 2);
+  if (['floor', 'small'].includes(o.c) && !it.onTop && it.y > FY) shadow(c, it.x, it.y, r.w / 2 - 2);
   if (live && fit) { if (live.t === 'plant') return drawFit(c, it, o, plantCv(live, Math.floor(T * 1.6) % 2), jx, 1); const k = itS(it); c.save(); c.translate(r.x, r.y); c.scale(k, k); drawLive(c, live, 0, 0); c.restore(); return; }
   if (live) return drawLive(c, live, r.x, r.y); if (o.plot) return drawPlot(c, o.plot, r.x, r.y);
   if (it.f) { c.save(); c.translate(r.x + s.width, r.y); c.scale(-1, 1); c.drawImage(s, 0, 0); c.restore(); } else c.drawImage(s, r.x, r.y);
   if (it.off) { c.globalAlpha = .34; const k = solid(s, INK); if (it.f) { c.save(); c.translate(r.x + s.width, r.y); c.scale(-1, 1); c.drawImage(k, 0, 0); c.restore(); } else c.drawImage(k, r.x, r.y); c.globalAlpha = 1; }
-  if (o.clock) { const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) / 12, m = d.getMinutes() / 60; [[h, 4, INK], [m, 6, '#ff4f86']].forEach(([a, l, k]) => { c.fillStyle = k; for (let i = 0; i <= l; i++) c.fillRect(Math.round(it.x + Math.sin(a * 6.283) * i) - 1, Math.round(it.y - 11 - Math.cos(a * 6.283) * i), 1, 1); }); }
+  if (clAt(o)) { const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) / 12, m = d.getMinutes() / 60, [u, v] = clAt(o), X = r.x + 1 + (it.f ? o.w - u : u), Y = r.y + 1 + v; [[h, 4, INK], [m, 6, '#ff4f86']].forEach(([a, l, k]) => { c.fillStyle = k; for (let i = 0; i <= l; i++) c.fillRect(Math.round(X + Math.sin(a * 6.283) * i) - 1, Math.round(Y - Math.cos(a * 6.283) * i), 1, 1); }); }
 }
-function drawFit(c, it, o, s, jx, sh) {
-  const b = itBox(it), q = itSpr(it, s), X = Math.round(b.x - q.width / 2) + jx, Y = Math.round(b.y - q.height / 2), k = itS(it);
-  if (!sh && ['floor', 'small'].includes(o.c) && !it.onTop) shadow(c, it.x, it.y, b.w / 2 - 1);
+/* где у часов серединка, в точках рисунка */
+const clAt = o => o.clock ? [o.w / 2, o.h - 11] : Array.isArray(o.cl) ? o.cl : null;
+function drawFit(c, it, o, s, jx, sh, jy = 0) {
+  const b = itBox(it), q = itSpr(it, s), X = Math.round(b.x - q.width / 2) + jx, Y = Math.round(b.y - q.height / 2) + jy, k = itS(it);
+  if (!sh && ['floor', 'small'].includes(o.c) && !it.onTop && it.y > FY) shadow(c, it.x, it.y, b.w / 2 - 1);
   if (o.sky) { const sk = skySprite(tod(), isWinter()), [a, d, w, h] = o.sky; c.save(); c.translate(b.x + jx, b.y); c.rotate(itR(it) * Math.PI / 180); c.scale(it.f ? -k : k, k); c.translate(-o.w / 2, -o.h / 2); c.beginPath(); if (it.id === 'window2') c.arc(17, 17, 14, 0, 7); else c.rect(a, d, w, h); c.clip(); c.drawImage(sk, 140, 6, w, h, a, d, w, h); if (isWinter()) { c.fillStyle = '#fff'; for (let i = 0; i < 6; i++) c.fillRect(a + (i * 13 + Math.sin(T + i) * 3) % w, d + (T * 7 + i * 9) % h, 1, 1); } c.restore(); }
   c.drawImage(q, X, Y); if (it.off) { c.globalAlpha = .34; c.drawImage(solid(q, INK), X, Y); c.globalAlpha = 1; }
-  if (o.clock) { const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) / 12, m = d.getMinutes() / 60, p = itPt(it, o.w / 2, o.h - 11), n = Math.max(1, Math.round(k)); [[h, 4, INK], [m, 6, '#ff4f86']].forEach(([a, l, e]) => { c.fillStyle = e; const t = a * 6.283 + itR(it) * Math.PI / 180; for (let i = 0; i <= l * k; i++) c.fillRect(Math.round(p[0] + jx + Math.sin(t) * i) - 1, Math.round(p[1] - Math.cos(t) * i), n, n); }); }
+  if (clAt(o)) { const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) / 12, m = d.getMinutes() / 60, p = itPt(it, ...clAt(o)), n = Math.max(1, Math.round(k)); [[h, 4, INK], [m, 6, '#ff4f86']].forEach(([a, l, e]) => { c.fillStyle = e; const t = a * 6.283 + itR(it) * Math.PI / 180; for (let i = 0; i <= l * k; i++) c.fillRect(Math.round(p[0] + jx + Math.sin(t) * i) - 1, Math.round(p[1] - Math.cos(t) * i), n, n); }); }
 }
 /* где светится лампа и насколько далеко */
 const glowAt = i => { const o = FURN[i.id].glow; if (i.s || i.r) return [...itPt(i, o[0] - 1, o[1] - 1), o[2] * itS(i)]; const r = itemRect(i); return [r.x + (i.f ? FURN[i.id].w - o[0] : o[0]), r.y + o[1], o[2]]; };
