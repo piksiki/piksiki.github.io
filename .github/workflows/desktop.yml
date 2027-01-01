@@ -65,9 +65,13 @@ jobs:
           rm -rf ~/.config/Piksiki; chmod +x dist/Piksiki-Linux.AppImage; (cd /tmp && "$GITHUB_WORKSPACE/desktop/dist/Piksiki-Linux.AppImage" --appimage-extract >/dev/null)
           xvfb-run -a -s '-screen 0 1280x960x24' node test.mjs /tmp/squashfs-root/piksiki shots/appimage --no-sandbox
 
+      # снимки открываются прямо в браузере
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: 'shots-${{ matrix.name }}', path: desktop/shots, if-no-files-found: ignore }
+        with: { path: 'desktop/shots/*-1.png', archive: false, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { path: 'desktop/shots/*-2.png', archive: false, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
         with:
           name: setup-${{ matrix.name }}
