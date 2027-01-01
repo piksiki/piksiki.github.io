@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- цветы, букеты и растения, которые надо поливать ---------- */
-const FCOL = { pink: ['Розовый', '#ff8fc0'], red: ['Алый', '#f2465e'], orange: ['Рыжий', '#ff9a4a'], yellow: ['Жёлтый', '#ffd23f'], white: ['Белый', '#fffaf4'], blue: ['Голубой', '#6cb4ff'], violet: ['Сиреневый', '#a982f4'], peach: ['Персик', '#ffc09a'], mint: ['Мятный', '#8ee6c4'] };
+const FCOL = { pink: ['Розовый', '#ff8fc0'], red: ['Алый', '#f2465e'], orange: ['Рыжий', '#ff9a4a'], yellow: ['Жёлтый', '#ffd23f'], white: ['Белый', '#fffaf4'], blue: ['Голубой', '#6cb4ff'], violet: ['Сиреневый', '#a982f4'], peach: ['Персик', '#ffc09a'], mint: ['Мятный', '#8ee6c4'], cream: ['Сливочный', '#fff0c4'], coral: ['Коралл', '#ff7e6a'], lilac: ['Лавандовый', '#d8c4ff'], plum: ['Слива', '#8a4fc0'] };
 const GRN = '#4fae5a', petals = (q, x, y, n, d, r, c, a0 = 0) => { for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283; q.e(x + Math.cos(a) * d, y + Math.sin(a) * d, r, r, c); } };
 /* t: fl цветок, gr зелень, fun сюрприз; [ax, ay] точка, где начинается стебель */
 const FLO = {
@@ -13,11 +13,11 @@ const FLO = {
   corn: { n: 'Василёк', t: 'fl', pr: 4, c: 'blue', w: 13, h: 13, d: (g, c) => { g.p(q => { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; q.l(6, 6, Math.round(6 + Math.cos(a) * 5.4), Math.round(6 + Math.sin(a) * 5.4), c, 2); } }, { sh: .14 }); g.e(6.5, 6.5, 2, 2, dk(c, .4)); g.r(6, 5, 1, 1, '#ff9ed6'); } },
   hyd: { n: 'Гортензия', t: 'fl', pr: 9, c: 'violet', w: 18, h: 15, d: (g, c) => { g.p(q => { q.e(9, 7.5, 9, 7.5, c); }, { sh: .2 }); [[4, 4], [9, 2], [13, 5], [2, 8], [7, 7], [12, 10], [6, 11], [15, 8]].forEach(([x, y], i) => { const k = [lt(c, .5), lt(c, .25), mix(c, '#ff9ed6', .35)][i % 3]; g.r(x, y - 1, 1, 3, k).r(x - 1, y, 3, 1, k).r(x, y, 1, 1, '#fff8d0'); }); } },
   cotton: { n: 'Хлопок', t: 'fl', pr: 5, c: 'white', w: 14, h: 13, d: (g, c) => { g.p(q => q.poly([[1, 9], [7, 13], [13, 9], [7, 6]], '#a8744c')); g.p(q => { q.e(4.5, 5, 4, 4, c); q.e(9.5, 5, 4, 4, c); q.e(7, 8, 4, 3.6, c); }, { sh: .1 }); } },
-  lav: { n: 'Лаванда', t: 'fl', pr: 4, c: 'violet', w: 8, h: 19, ay: 18, d: (g, c) => { g.p(q => { for (let i = 0; i < 5; i++) { q.e(2.6, 3 + i * 3.4, 2.2, 1.9, c); q.e(5.6, 4 + i * 3.4, 2.2, 1.9, c); } q.r(3, 0, 2, 3, c); }); } },
+  lav: { n: 'Лаванда', t: 'fl', pr: 4, c: 'violet', w: 8, h: 19, ay: 18, d: (g, c) => { g.p(q => { for (let i = 0; i < 5; i++) { q.e(2.6, 3 + i * 3.4, 2.2, 1.9, c); q.e(5.6, 4 + i * 3.4, 2.2, 1.9, c); } q.r(3, 0, 2, 3, c); }); for (let i = 0; i < 5; i++) { const y = Math.round(2 + i * 3.4); g.r(1, y, 2, 1, lt(c, .55)).r(5, y + 1, 1, 1, lt(c, .55)); g.r(1, y + 2, 2, 1, dk(c, .34)).r(4, y + 3, 3, 1, dk(c, .34)).s(3, y + 1, dk(c, .3)); } } },
   fern: { n: 'Папоротник', t: 'gr', pr: 2, w: 14, h: 21, ay: 20, d: g => { g.p(q => { q.l(7, 1, 7, 20, '#3f9a4a', 1); for (let i = 0; i < 6; i++) { const w = 1 + i * .95; q.poly([[7, 4 + i * 3], [7 - w - 1.4, 2 + i * 3], [7, 1 + i * 3]], GRN); q.poly([[8, 4 + i * 3], [8 + w + 1.4, 2 + i * 3], [8, 1 + i * 3]], '#6cc46a'); } }); } },
   euc: { n: 'Эвкалипт', t: 'gr', pr: 3, w: 14, h: 21, ay: 20, d: g => { g.p(q => { q.l(7, 2, 7, 20, '#6a9a8a', 1); [[7, 2, 2.4], [3, 6, 2.6], [11, 7, 2.6], [3, 12, 3], [11, 13, 3], [4, 17, 2.4]].forEach(([x, y, r]) => q.e(x, y, r, r, '#8ccab4')); }); } },
   leaf: { n: 'Большой лист', t: 'gr', pr: 2, w: 15, h: 18, ay: 17, d: g => { g.p(q => { q.e(7.5, 8, 7, 8, '#4aae62'); q.poly([[5, 14], [10, 14], [7.5, 18]], '#4aae62'); }); g.l(7, 2, 7, 15, '#8ee08a'); [5, 9].forEach(y => { g.l(7, y + 3, 3, y, '#8ee08a').l(7, y + 3, 11, y, '#8ee08a'); }); } },
-  gyp: { n: 'Облачко', t: 'gr', pr: 3, w: 18, h: 17, ay: 16, d: g => { [[3, 6], [8, 3], [13, 6], [6, 9], [12, 11], [15, 2]].forEach(([x, y]) => g.l(9, 16, x, y, '#8cc48a')); [[2, 5], [7, 2], [12, 5], [5, 9], [11, 10], [15, 2], [9, 7]].forEach(([x, y]) => g.p(q => q.rr(x, y, 3, 3, '#ffffff', 1), { sh: 0, o: '#b8a8e0' })); } },
+  gyp: { n: 'Облачко', t: 'gr', pr: 3, soft: 1, w: 18, h: 17, ay: 16, d: g => { [[3, 6], [8, 3], [13, 6], [6, 9], [12, 11], [15, 2]].forEach(([x, y]) => g.l(9, 16, x, y, '#8cc48a')); [[2, 5], [7, 2], [12, 5], [5, 9], [11, 10], [15, 2], [9, 7]].forEach(([x, y]) => g.p(q => q.rr(x, y, 3, 3, '#ffffff', 1), { sh: 0, o: '#b8a8e0' })); } },
   lolly: { n: 'Леденец', t: 'fun', pr: 6, c: 'pink', w: 14, h: 14, d: (g, c) => { g.p(q => q.e(7, 7, 7, 7, '#ffffff'), { sh: .1 }); for (let i = 0; i < 34; i++) { const a = i * .42, r = i * .17; g.r(7 + Math.cos(a) * r - .5, 7 + Math.sin(a) * r - .5, 2, 2, c); } } },
   star: { n: 'Звёздочка', t: 'fun', pr: 6, c: 'yellow', w: 15, h: 14, d: (g, c) => { g.p(q => q.poly([[7.5, 0], [10, 5], [15, 5.5], [11, 9], [12.5, 14], [7.5, 11], [2.5, 14], [4, 9], [0, 5.5], [5, 5]], c)); g.r(5, 7, 1, 2, INK).r(9, 7, 1, 2, INK); g.r(4, 9, 1, 1, '#ff8fb8').r(10, 9, 1, 1, '#ff8fb8'); } },
   love: { n: 'Сердечко', t: 'fun', pr: 6, c: 'red', w: 14, h: 13, d: (g, c) => { g.p(q => { q.e(4, 4, 4, 4, c); q.e(10, 4, 4, 4, c); q.poly([[0, 5], [14, 5], [7, 13]], c); }); g.r(3, 2, 2, 2, '#fff'); } },
@@ -35,50 +35,7 @@ const VAS = {
 };
 const BDEC = { bow: ['Бант', 6], fly: ['Мотылёк', 4], bee: ['Пчёлка', 4], card: ['Открытка', 3], spark: ['Блёстки', 5] };
 const _vas = {}, vasSpr = (k, c) => _vas[k + c] || (_vas[k + c] = make(38, 36, g => VAS[k][1](g, FCOL[c][1])));
-const BW = 58, BH = 72, BNX = 29, BNY = 47, BMAX = 18, BSLOT = [[29, 14], [18, 21], [40, 21], [29, 28], [22, 9], [37, 10], [12, 31], [46, 31], [21, 33], [38, 33], [29, 4], [11, 19], [47, 19], [30, 21], [16, 12], [43, 12], [25, 39], [34, 39]], GSLOT = [[9, 26], [49, 26], [13, 13], [45, 13], [29, 6], [6, 35], [52, 35], [21, 5], [37, 5]];
-function bouqCv(b, skip) {
-  const o = newCanvas(BW + 2, BH), x = o.getContext('2d'), F = b.f.filter(f => f !== skip), g = new G(BW + 2, BH, 1, 1); g.p(q => { F.forEach(([k, , a, d]) => { const f = FLO[k]; if (f.air) return; const ty = f.ay ? d + f.h / 2 - 1 : d; q.l(Math.round(a), Math.round(ty), Math.round(BNX + (a - BNX) * .16), BNY + 3, f.t === 'fun' ? '#fff0dc' : GRN, f.t === 'fun' ? 2 : 1); }); }, { sh: 0 }); x.drawImage(g.cv(), 0, 0);
-  const order = f => (FLO[f[0]].t === 'gr' ? 0 : 1000) + f[3]; F.slice().sort((a, c) => order(a) - order(c)).forEach(([k, c, a, d]) => { const s = floSpr(k, c); x.drawImage(s, Math.round(a - s.width / 2) + 1, Math.round(d - s.height / 2) + 1); });
-  x.drawImage(vasSpr(b.v, b.c), 10, 36); const D = b.d || [];
-  if (D.includes('bow')) x.drawImage(make(20, 14, g => { g.p(q => { q.poly([[10, 5], [0, 0], [0, 11]], '#ff5c93'); q.poly([[10, 5], [20, 0], [20, 11]], '#ff5c93'); q.poly([[9, 6], [4, 14], [9, 13]], '#ff5c93'); q.poly([[11, 6], [16, 14], [11, 13]], '#ff5c93'); q.rr(7, 2, 6, 7, '#ff9ec2', 1); }); }), 19, 45);
-  if (D.includes('card')) x.drawImage(make(13, 11, g => { g.p(q => q.r(0, 0, 13, 11, '#fffaf0'), { sh: .1 }); g.a(4, 3, FMOT.heart, { X: '#ff4f86' }); }), 42, 47); if (D.includes('bee')) x.drawImage(make(12, 10, g => { g.p(q => { q.e(4, 2.4, 2.6, 2.4, '#e4f6ff'); q.e(8, 2.4, 2.6, 2.4, '#e4f6ff'); }, { sh: 0 }); g.p(q => { q.e(6, 6.4, 5.4, 3.4, '#ffd23f'); q.on(z => { z.r(4, 2, 2, 9, INK); z.r(8, 2, 1, 9, INK); }); }); }), 3, 2); if (D.includes('fly')) x.drawImage(floSpr('fly', 'blue'), 42, 0); if (D.includes('spark')) [[8, 10], [50, 24], [30, 2], [16, 27], [45, 8]].forEach(([a, d]) => x.drawImage(FX.spark, a, d)); return o;
-}
-const bouqPr = b => 10 + b.f.reduce((a, f) => a + (f[4] ? 0 : FLO[f[0]].pr), 0) + (b.d || []).reduce((a, d) => a + BDEC[d][1], 0);
-function regBouq(b) { const cv = trim(bouqCv(b)); FURN[b.id] = { n: b.n, c: 'small', pr: 0, w: cv.width - 2, h: cv.height - 2, cv, custom: 1, bouq: 1 }; for (const k in _furn) if (k.startsWith(b.id + '0')) delete _furn[k]; }
-
-/* ---- стол флориста ---- */
-class Florist {
-  constructor() { this.b = { n: 'Мой букет', v: 'round', c: 'mint', f: [], d: [] }; this.col = 'pink'; this.k = 'rose'; this.sh = 'florist'; this.undo = []; this.bump = 0; this.info(); }
-  info() { hud(['Собираем букет', `${bouqPr(this.b)} монет`]); }
-  snap() { this.undo.push(JSON.stringify(this.b)); if (this.undo.length > 30) this.undo.shift(); }
-  back() { const u = this.undo.pop(); if (!u) return; this.b = JSON.parse(u); this.sel = null; this.info(); }
-  add(k, x, y, col) {
-    if (this.b.f.length >= BMAX) { toast('Больше 18 веточек ваза не удержит'); return; } const o = FLO[k]; this.snap(); if (x === undefined) { const S = o.t === 'gr' ? GSLOT : BSLOT, free = S.find(([a, d]) => !this.b.f.some(f => Math.hypot(f[2] - a, f[3] - d) < 5)) || [rnd(12, 46), rnd(8, 34)]; [x, y] = free; }
-    const own = S.stems[k] > this.b.f.filter(f => f[0] === k && f[4]).length ? 1 : 0, f = [k, o.c ? col || this.col : '', Math.round(clamp(x, 6, BW - 6)), Math.round(clamp(y, 5, 42)), own]; this.b.f.push(f); this.sel = f; this.k = k; this.fall = { f, t: 0 }; Snd.play('hop'); this.info();
-  }
-  paint(c) { this.col = c; if (this.sel && FLO[this.sel[0]].c) { this.snap(); this.sel = this.b.f[this.b.f.indexOf(this.sel)]; this.sel[1] = c; Snd.play('rub'); } }
-  del() { if (!this.sel) return; this.snap(); this.b.f = this.b.f.filter(f => f !== this.sel); this.sel = null; Snd.play('close'); this.info(); }
-  random() { this.snap(); this.sel = null; const C = Object.keys(FCOL).sort(() => Math.random() - .5).slice(0, 3), fl = Object.keys(FLO).filter(k => FLO[k].t === 'fl').sort(() => Math.random() - .5).slice(0, 3), n = ri(7, 11), b = this.b; b.f = []; const put = (k, [x, y], c) => b.f.push([k, FLO[k].c ? c : '', x + ri(-2, 2), y + ri(-1, 2), 0]); GSLOT.slice(0, ri(3, 6)).forEach(s => put(pick(['fern', 'euc', 'gyp', 'leaf']), s)); BSLOT.slice(0, n).forEach((s, i) => put(fl[i % 3], s, C[i % 3])); b.v = pick(Object.keys(VAS)); b.c = pick(Object.keys(FCOL)); b.d = Math.random() < .6 ? [pick(Object.keys(BDEC))] : []; Snd.play('magic'); this.bump = 1; this.info(); }
-  xy(x, y) { return [(x - 38) / 2, (y - 6) / 2]; }
-  down(x, y) { const [a, d] = this.xy(x, y); let b = null, bd = 9; for (const f of this.b.f) { const q = Math.hypot(f[2] - a, f[3] - d); if (q <= bd) { bd = q; b = f; } } if (b) { this.snap(); this.sel = b; this.dr = [a - b[2], d - b[3]]; Snd.play('tap'); } else if (a > 2 && a < BW - 2 && d > 1 && d < 44) this.add(this.k, a, d); else { this.sel = null; if (d > 44 && a > 4 && a < BW - 4) { this.bump = 1; Snd.tone(1200, .12, 'sine', .1); } } renderSheet(); }
-  move(x, y) { if (!this.dr || !this.sel) return; const [a, d] = this.xy(x, y); this.sel[2] = Math.round(clamp(a - this.dr[0], 6, BW - 6)); this.sel[3] = Math.round(clamp(d - this.dr[1], 5, 42)); }
-  up() { if (this.dr) { this.dr = null; Snd.play('place'); this.bump = .6; } }
-  key(k) { const d = { left: [-1, 0], right: [1, 0], upk: [0, -1], downk: [0, 1] }[k]; if (d && this.sel) { this.sel[2] = clamp(this.sel[2] + d[0], 6, BW - 6); this.sel[3] = clamp(this.sel[3] + d[1], 5, 42); } }
-  update(dt) { this.bump = Math.max(0, this.bump - dt * 3); if (this.fall && (this.fall.t += dt * 3.4) >= 1) { const f = this.fall.f; this.fall = null; this.bump = .6; Snd.play('place'); fx('leaf', 38 + f[2] * 2, 6 + f[3] * 2, 2, { vy: 8, g: 20, life: .8, sway: 10 }); } if (Math.random() < dt * .5) fx('petal', rnd(20, 170), 10, 1, { vy: 14, vx: 6, life: 4, sway: 16 }); }
-  quit() { endGame('flora'); }
-  finish() {
-    const b = this.b, pr = bouqPr(b); if (b.f.length < 3) return toast('Для букета нужно хотя бы три веточки'); if (S.coins < pr) return toast(`Нужно ${pr} монет`); if (S.bouq.length >= 24) return toast('Дома уже 24 букета. Уберите какой-нибудь в «Букетах»'); coins(-pr); b.f.forEach(f => { if (f[4]) S.stems[f[0]]--; });
-    let n = 1; while (S.bouq.some(q => q.id === 'b' + n)) n++; const o = { id: 'b' + n, n: b.n.trim().slice(0, 24) || 'Мой букет', v: b.v, c: b.c, f: b.f.map(f => f.slice(0, 4)), d: b.d.slice() }; S.bouq.push(o); regBouq(o); const ok = autoPlace(o.id); ev('bouq'); ev('furn'); grow(12); stat('happy', 6); if (Math.random() < .5) giveSticker(); save(); flash = .5; Snd.play('win'); fx('petal', 96, 40, 18, { vx: 60, vy: 10, life: 2.4, sway: 14, w: 40 });
-    modal(`<h2>Какая красота!</h2><div class="big"><img src="${src(FURN[o.id].cv)}" style="height:${FURN[o.id].cv.height * 2.4}px;max-height:180px" alt=""></div><p>«${esc(o.n)}» ${ok ? `уже ${INR[ok]}. Переставить можно в «Ремонте»` : 'ждёт на складе: дома нет места'}.</p>`, [['Домой, смотреть', () => { endGame('home'); goHome(ok || 'living'); P.y = 150; }, 'pink'], ['Собрать ещё', () => { game = new Florist(); game.id = 'florist'; renderSheet(true); }, 'mint']]);
-  }
-  draw(c) {
-    c.drawImage(shopInterior('flora'), 0, 0); c.fillStyle = 'rgba(255,244,252,.62)'; c.fillRect(0, 0, W, 136); c.fillStyle = INK; c.fillRect(0, 134, W, 34); c.fillStyle = '#e8b888'; c.fillRect(0, 136, W, 32); c.fillStyle = '#f8d4a8'; c.fillRect(0, 136, W, 4); c.fillStyle = '#d49c68'; for (let x = 10; x < W; x += 38) c.fillRect(x, 146 + x % 3 * 4, 22, 1);
-    shadow(c, 97, 150, 32); const s = bouqCv(this.b, this.fall && this.fall.f), j = Math.round(this.bump * 3); c.drawImage(s, 36 - j, 4 + j, (BW + 2) * 2 + j * 2, BH * 2 - j); if (this.fall) { const f = this.fall.f, h = floSpr(f[0], f[1]); c.drawImage(h, 38 + f[2] * 2 - h.width, 6 + f[3] * 2 - h.height - (1 - this.fall.t ** 2) * 80, h.width * 2, h.height * 2); }
-    if (this.sel && !this.fall) { const f = this.sel, h = floSpr(f[0], f[1]), x = 38 + f[2] * 2 - h.width - 2, y = 6 + f[3] * 2 - h.height - 2, w = h.width * 2 + 4, q = h.height * 2 + 4; c.fillStyle = Math.floor(T * 4) % 2 ? '#ff4f86' : '#ffffff'; for (let i = 0; i < w; i += 4) { c.fillRect(x + i, y, 2, 1); c.fillRect(x + i, y + q, 2, 1); } for (let i = 0; i < q; i += 4) { c.fillRect(x, y + i, 1, 2); c.fillRect(x + w, y + i, 1, 2); } }
-    c.save(); c.translate(172, 164); c.drawImage(petSprite(S.pet.sp, { e: this.fall ? 'star' : 'open', m: 'cat', a: this.dr ? 'up' : 'hold', s: Math.floor(T * 2) % 2, k: -1 }, S.pet.wear, S.pet.dye), -PCX, -PBY); c.restore(); c.drawImage(CANW, 6, 138); drawParts(c);
-  }
-}
-const INR = { living: 'в гостиной', bed: 'в спальне', kitchen: 'на кухне', garden: 'в саду' };
+const INR = { living: 'в гостиной', bed: 'в спальне', kitchen: 'на кухне', garden: 'в палисаднике', yard: 'на заднем дворе' };
 const CANW = make(26, 20, g => { g.p(q => { q.l(17, 12, 24, 4, '#6cc4ff', 2); q.rr(21, 0, 5, 5, '#a8dcff', 1); }); g.p(q => q.e(3, 11, 4, 5, '#6cc4ff')); g.e(3, 11, 1.6, 2.6, INK); g.p(q => q.rr(4, 5, 15, 15, '#6cc4ff', 2)); g.a(9, 10, FMOT.heart, { X: '#ffffff' }); });
 
 /* ---- растения в горшках 30×46: четыре возраста, от ростка до цветения ---- */

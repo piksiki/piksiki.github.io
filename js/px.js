@@ -33,10 +33,10 @@ class G {
   }
   s(x, y, c) {
     x = Math.floor(x) + this.ox; y = Math.floor(y) + this.oy;
-    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return this;
     const i = y * this.w + x;
-    if (this.clip && !this.d[i]) return;
-    this.d[i] = c;
+    if (!this.clip || this.d[i]) this.d[i] = c;
+    return this;
   }
   r(x, y, w, h, c) {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.s(x + i, y + j, c);

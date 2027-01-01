@@ -223,10 +223,10 @@ function roomBg(wall, floor, garden, tod) {
     q.r(0, FY - 6, W, 6, '#fff8ec'); q.r(0, FY - 6, W, 1, '#e4cdb8'); q.r(0, FY - 1, W, 1, INK);
     /* пол и свои обои лежат под плинтусом и карнизом */
     const o = newCanvas(W, H), x = o.getContext('2d'), F = FLOORS[floor] || FLOORS.wood; if (WALLS[wall] && WALLS[wall].art) artTile(x, ARTCV[wall], 0, FY); layFloor(x, F.art ? ARTCV[floor] : F.tx || (F.tx = F.t())); x.drawImage(q.cv(), 0, 0); return _bg[k] = o;
-  } else outdoor(q, wall, tod);
+  } else outdoor(q, wall, tod, garden === 2);
   return _bg[k] = q.cv();
 }
-function outdoor(q, th, tod) {
+function outdoor(q, th, tod, yard) {
   const n = tod === 'night', T = c => n ? mix(c, '#2a2570', .5) : tod === 'dusk' ? mix(c, '#ff9a7a', .16) : c;
   let [a, b] = tod === 'night' ? ['#2a2560', '#5a4cb0'] : tod === 'dawn' ? ['#ffb8c8', '#ffe4b8'] : tod === 'dusk' ? ['#ff9a8f', '#ffd9a0'] : ['#7fd0ff', '#d4f2ff'];
   if (th === 'space') [a, b] = ['#1c1548', '#4a2f8a'];
@@ -253,9 +253,17 @@ function outdoor(q, th, tod) {
   q.e(40, 112, 80, 34, T(g1)); q.e(160, 114, 80, 40, T(g1)); q.e(100, 118, 90, 26, T(g2));
   [[12, 86], [30, 82], [150, 80], [170, 78], [186, 82]].forEach(([x, y]) => q.p(z => { z.r(x - 1, y + 8, 3, 6, T('#8a5a3a')); if (w) { z.poly([[x, y - 12], [x + 9, y + 10], [x - 9, y + 10]], T('#6fb8a0')); z.on(k => k.poly([[x, y - 12], [x + 4, y - 3], [x - 4, y - 3]], '#ffffff')); } else z.e(x, y, 9, 10, T('#5cbf5a')); }, { o: T('#4a7a6a') }));
   q.r(0, FY - 2, W, H, T(g3));
-  for (let x = 4; x < W; x += 12) q.p(z => { z.poly([[x, 96], [x + 3.5, 92], [x + 7, 96], [x + 7, 113], [x, 113]], T('#fff8ec')); }, { o: T('#b89a8a') });
-  q.r(0, 101, W, 3, T('#fff8ec')); q.r(0, 104, W, 1, T('#b89a8a'));
+  if (yard) yardBack(q, T, w, n); else for (let x = 4; x < W; x += 12) q.p(z => { z.poly([[x, 96], [x + 3.5, 92], [x + 7, 96], [x + 7, 113], [x, 113]], T('#fff8ec')); }, { o: T('#b89a8a') });
+  if (!yard) { q.r(0, 101, W, 3, T('#fff8ec')); q.r(0, 104, W, 1, T('#b89a8a')); }
   for (let i = 0; i < 60; i++) { const x = (i * 53) % W, y = FY + 4 + (i * 31) % 50; if (w) q.r(x, y, 3, 1, T('#d4e6f6')); else { q.s(x, y, T('#5cb84a')); q.s(x + 1, y - 1, T('#5cb84a')); q.s(x + 2, y, T('#5cb84a')); if (i % 7 === 0) { q.r(x + 5, y - 1, 3, 1, T('#fff')); q.r(x + 6, y - 2, 1, 3, T('#fff')); q.s(x + 6, y - 1, '#ffc52e'); } } }
+}
+/* задний двор: дощатый забор, подсолнухи из-за него, сарайчик и угол дома */
+function yardBack(q, T, w, n) {
+  [[52, 62], [66, 68], [116, 66]].forEach(([x, y]) => { if (w) return; q.r(x, y, 2, 30, T('#4fae5a')); q.p(z => petals(z, x + 1, y, 9, 6, 2.6, T('#ffd23f')), { sh: 0, o: T('#b8862a') }); q.e(x + 1, y, 3, 3, T('#8a5a3a')); });
+  for (let x = 24, i = 0; x < 150; x += 9, i++) { const c = T(i % 3 === 1 ? '#dba468' : i % 3 ? '#e4b07a' : '#d4985c'), t = 76 + [0, 2, 1, 3][i % 4]; q.p(z => z.rr(x, t, 9, 113 - t, c, 2), { o: T('#8a5a3a') }); q.r(x + 4, t + 7 + i % 3 * 6, 2, 2, T('#a8703e')); q.r(x + 2, t + 20, 1, 10, T('#c48a50')); if (w) q.r(x + 1, t, 7, 2, '#ffffff'); }
+  q.r(24, 84, 126, 1, T('#a8703e')).r(24, 103, 126, 1, T('#a8703e'));
+  q.p(z => z.r(-2, 24, 26, 90, T('#fff0dc'))); for (let y = 32; y < 108; y += 8) q.r(0, y, 23, 1, T('#ecd4b8')); q.r(0, 107, 23, 6, T('#d9a88a')); q.p(z => z.rr(-2, 64, 19, 49, T('#ff8fb4'), 3)); q.p(z => z.rr(2, 70, 11, 14, n ? '#fff1a8' : T('#bfeaff'), 1)); q.r(7, 70, 1, 14, INK); q.r(12, 92, 3, 3, '#ffe05c'); q.p(z => z.poly([[-2, 12], [30, 22], [30, 28], [-2, 28]], T('#6cb4ff'))); if (w) q.p(z => z.poly([[-2, 9], [31, 20], [31, 24], [-2, 15]], '#ffffff'), { sh: .06 });
+  q.p(z => z.r(150, 62, 42, 51, T('#8fd0b4'))); for (let x = 157; x < 192; x += 7) q.r(x, 63, 1, 49, T('#6fb096')); q.p(z => z.poly([[171, 40], [198, 60], [198, 66], [144, 66], [144, 60]], T('#e0705c'))); q.p(z => z.rr(160, 76, 24, 37, T('#fff4dc'), 2)); q.l(161, 111, 182, 78, T('#e0c498'), 2); q.a(168, 82, ['.X.X.', 'XXXXX', 'XXXXX', '.XXX.', '..X..'], { X: T('#ff5c93') }); q.r(162, 95, 2, 3, INK); if (w) q.p(z => z.poly([[171, 37], [199, 58], [199, 62], [171, 43], [143, 62], [143, 58]], '#ffffff'), { sh: .06 });
 }
 const skyCv = {};
 function skySprite(tod, winter) {

@@ -2,8 +2,10 @@
 /* ---------- состояние и сохранение ---------- */
 const PKEY = 'pixies-profiles', SKEY = id => 'pixies-save-' + id;
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { /* нет доступа */ } } };
-const ROOMS = ['living', 'kitchen', 'bed', 'bath', 'garden'];
-const RN = { living: 'Гостиная', kitchen: 'Кухня', bed: 'Спальня', bath: 'Ванная', garden: 'Сад' };
+const ROOMS = ['living', 'kitchen', 'bed', 'bath', 'garden', 'yard'];
+/* под открытым небом: 1 палисадник, 2 задний двор */
+const outOf = r => r === 'garden' ? 1 : r === 'yard' ? 2 : 0, isOut = r => outOf(r) > 0;
+const RN = { living: 'Гостиная', kitchen: 'Кухня', bed: 'Спальня', bath: 'Ванная', garden: 'Палисадник', yard: 'Задний двор' };
 const NEED = [14, 90, 280, 560];
 const NAMES = ['Пломбир', 'Плюшка', 'Кефир', 'Бублик', 'Зюзя', 'Тефтель', 'Мармелад', 'Пончик', 'Изюм', 'Кнопка', 'Фунтик', 'Пельмень', 'Ириска', 'Шуруп', 'Батон'];
 /* эти страницы книги знают все */
@@ -23,9 +25,10 @@ function fresh() {
       kitchen: { wall: 'tileyel', floor: 'mintf', items: [I('fridge', 22, 126), I('stove', 60, 122), I('sink', 104, 122), I('window2', 104, 66), I('shelf', 52, 60), I('picnic', 158, 142), I('flowers', 158, 121)] },
       bed: { wall: 'bluecloud', floor: 'carpet', items: [I('rug3', 118, 156), I('bed1', 38, 132), I('window1', 98, 62), I('wardrobe', 164, 124), I('lampS', 82, 124), I('poster', 26, 62)] },
       bath: { wall: 'tileblue', floor: 'checkblue', items: [I('tub', 40, 130), I('toilet', 96, 124), I('basin', 136, 124), I('washer', 172, 124), I('duck', 78, 146)] },
-      garden: { wall: isWinter() ? 'winter' : 'meadow', floor: '', items: [I('tree', 32, 132), I('bench', 128, 130), I('mailbox', 176, 132)] }
+      garden: { wall: isWinter() ? 'winter' : 'meadow', floor: '', items: [I('tree', 32, 132), I('bench', 128, 130), I('mailbox', 176, 132)] },
+      yard: { wall: 'meadow', floor: '', items: [I('g1', 42, 138), I('bbq', 158, 128), I('birdh', 30, 102), I('stones', 130, 158), I('frogs', 92, 126)] }
     },
-    poops: [], seen: {}, gags: {}, bag: {}, dishes: [], run: null, ing: { flour: 2, egg: 3, milkb: 1, meat: 1, bread: 1, tomato: 1, cheese: 1, sprink: 1, cherry: 1, mmarsh: 1 }, rec: REC0.slice(), stars: {}, stk: {}, page: [], crafts: [], art: [], live: [], bouq: [], stems: {}, world: 0, fr: {}, ask: {}, chat: {}, guest: null, skin: {}, c: {}, ach: [], quests: [], gift: '', best: {}, album: []
+    poops: [], seen: {}, gags: {}, bag: {}, dishes: [], run: null, ing: { flour: 2, egg: 3, milkb: 1, meat: 1, bread: 1, tomato: 1, cheese: 1, sprink: 1, cherry: 1, mmarsh: 1 }, rec: REC0.slice(), stars: {}, stk: {}, page: [], crafts: [], art: [], live: [], bouq: [], stems: {}, yard: freshYard(), world: 0, fr: {}, ask: {}, chat: {}, guest: null, skin: {}, c: {}, ach: [], quests: [], gift: '', best: {}, album: []
   };
 }
 let S = null;
@@ -41,14 +44,14 @@ function tidy(d) {
   const f = fresh(), o = f, cnt = (src, ok) => { const r = {}; if (isObj(src)) for (const k in src) if (ok(k)) { const n = Math.floor(num0(src[k], 0, 0, 1e7)); if (n > 0) r[k] = n; } return r; }, has = m => k => Object.prototype.hasOwnProperty.call(m, k), arr = (a, ok) => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string' && ok(x)))] : [];
   o.t = num0(d.t, Date.now(), 0, Date.now()); ['coins', 'gen', 'world'].forEach(k => { o[k] = Math.floor(num0(d[k], f[k], 0, 1e7)); }); o.world = Math.min(o.world, 99); o.gen = Math.max(1, o.gen); o.sound = num0(d.sound, 2, 0, 2) | 0; o.light = d.light ? 1 : 0; if (ROOMS.includes(d.room)) o.room = d.room;
   o.crafts = (Array.isArray(d.crafts) ? d.crafts : []).slice(0, 24).filter(c => isObj(c) && /^x\d{1,3}$/.test(c.id) && Array.isArray(c.parts)).map(c => ({ id: c.id, n: String(c.n).slice(0, 24), use: has(USES)(c.use) ? c.use : 'none', parts: c.parts.slice(0, 24).filter(p => Array.isArray(p) && has(PART)(p[0])).map(p => [p[0], num0(p[1], 0, 0, 64) | 0, num0(p[2], 0, 0, 64) | 0, has(PAINTS)(p[3]) ? p[3] : 'pink']) })).filter(c => c.parts.length);
-  o.art = tidyArt(d.art); tidyLive(d, o, cnt, has, arr); regMine(o);
+  o.art = tidyArt(d.art); tidyLive(d, o, cnt, has, arr); o.yard = tidyYard(d.yard); regMine(o);
   o.food = cnt(d.food, has(FOOD)); o.furn = cnt(d.furn, has(FURN)); o.ing = cnt(d.ing, has(ING)); o.stk = cnt(d.stk, has(STK)); o.stars = cnt(d.stars, has(REC)); for (const k in o.stars) o.stars[k] = Math.min(3, o.stars[k]); o.gags = cnt(d.gags, has(GAGN)); o.seen = cnt(d.seen, has(SPEC)); o.c = cnt(d.c, k => /^\w{1,12}$/.test(k)); o.best = cnt(d.best, k => /^\w{1,12}$/.test(k)); o.fr = cnt(d.fr, k => RES.some(r => r.id === k));
   o.rec = [...new Set([...REC0, ...arr(d.rec, has(REC))])]; o.bag = cnt(d.bag, k => has(FOOD)(k) || has(ING)(k)); for (const k in o.bag) o.bag[k] = Math.min(o.bag[k], 99); o.dishes = (Array.isArray(d.dishes) ? d.dishes : []).slice(0, 12).map(tidyDish).filter(Boolean); o.run = tidyRun(d.run); o.ach = arr(d.ach, x => ACH.some(a => a[2] === x)); o.toys = [...new Set([...f.toys, ...arr(d.toys, has(TOY))])]; const w = isObj(d.own) ? d.own : {}; o.own = { wear: arr(w.wear, has(WEAR)), dye: arr(w.dye, has(DYES)), wall: [...new Set([...f.own.wall, ...arr(w.wall, has(WALLS))])], floor: [...new Set([...f.own.floor, ...arr(w.floor, has(FLOORS))])], out: [...new Set([...f.own.out, ...arr(w.out, has(OUT))])] };
   o.quests = (Array.isArray(d.quests) ? d.quests : []).slice(0, 3).map(q => { const t = isObj(q) && QUESTS.find(x => x.k === q.k); return t && { k: t.k, n: t.n, base: num0(q.base, 0), said: q.said ? 1 : 0 }; }).filter(Boolean); o.gift = typeof d.gift === 'string' ? d.gift.slice(0, 10) : '';
   o.page = (Array.isArray(d.page) ? d.page : []).slice(0, 40).filter(p => isObj(p) && has(STK)(p.id)).map(p => ({ id: p.id, x: num0(p.x, 50, 0, 100), y: num0(p.y, 50, 0, 100) })); o.album = (Array.isArray(d.album) ? d.album : []).slice(0, 60).filter(a => isObj(a) && has(SPEC)(a.sp)).map(a => ({ sp: a.sp, name: String(a.name).slice(0, 14), gen: num0(a.gen, 1) | 0 }));
   if (isObj(d.ask)) for (const k in d.ask) if (resOf(k) && isObj(d.ask[k]) && has(FOOD)(d.ask[k].f)) o.ask[k] = { f: d.ask[k].f, r: 25 + FOOD[d.ask[k].f].pr * 2 };
   o.poops = (Array.isArray(d.poops) ? d.poops : []).slice(0, 5).filter(p => isObj(p) && ROOMS.includes(p.r)).map(p => ({ r: p.r, x: num0(p.x, 90, 10, 180) | 0, y: num0(p.y, 146, 120, 166) | 0 }));
-  if (isObj(d.rooms)) for (const r of ROOMS) { const q = d.rooms[r]; if (!isObj(q) || !Array.isArray(q.items)) continue; o.rooms[r] = { wall: has(r === 'garden' ? OUT : WALLS)(q.wall) ? q.wall : f.rooms[r].wall, floor: r === 'garden' ? '' : has(FLOORS)(q.floor) ? q.floor : f.rooms[r].floor, items: q.items.slice(0, 40).filter(i => isObj(i) && has(FURN)(i.id)).map(i => ({ id: i.id, x: num0(i.x, 96, 0, 192) | 0, y: num0(i.y, 140, 0, 168) | 0, f: i.f ? 1 : 0, off: i.off ? 1 : 0, ...(has(PAINTS)(i.c) ? { c: i.c } : {}) })) }; }
+  if (isObj(d.rooms)) for (const r of ROOMS) { const q = d.rooms[r]; if (!isObj(q) || !Array.isArray(q.items)) continue; o.rooms[r] = { wall: has(isOut(r) ? OUT : WALLS)(q.wall) ? q.wall : f.rooms[r].wall, floor: isOut(r) ? '' : has(FLOORS)(q.floor) ? q.floor : f.rooms[r].floor, items: q.items.slice(0, 40).filter(i => isObj(i) && has(FURN)(i.id)).map(i => ({ id: i.id, x: num0(i.x, 96, 0, 192) | 0, y: num0(i.y, 140, 0, 168) | 0, f: i.f ? 1 : 0, off: i.off ? 1 : 0, ...(has(PAINTS)(i.c) ? { c: i.c } : {}) })) }; }
   const p = d.pet, n = newPet(String(p.name || 'Пиксик').slice(0, 14), num0(p.egg, 0, 0, 4) | 0); ['gp', 'mist', 'tot', 'games', 'sweets', 'ufo', 'born'].forEach(k => { n[k] = num0(p[k], n[k], 0, 1e14); }); ['hunger', 'happy', 'clean', 'energy'].forEach(k => { n[k] = num0(p[k], n[k], 0, 100); }); n.sick = num0(p.sick, 0, 0, 2) | 0; n.sleep = p.sleep ? 1 : 0; n.kg = num0(p.kg, 1, 1, 99);
   if (has(SPEC)(p.sp)) { n.sp = p.sp; n.st = SPEC[p.sp].st; } n.dye = has(DYES)(p.dye) ? p.dye : null; n.love = has(FOOD)(p.love) ? p.love : null; n.act = cnt(p.act, k => ACTS.includes(k)); if (isObj(p.wear)) { for (const k of ['hat', 'eyes', 'neck', 'back']) if (has(WEAR)(p.wear[k]) && WEAR[p.wear[k]].c === k) n.wear[k] = p.wear[k]; n.wear.make = arr(p.wear.make, k => has(WEAR)(k) && WEAR[k].c === 'make'); }
   if (isObj(d.skin)) for (const k in d.skin) if (has(FURN)(k) && Array.isArray(d.skin[k])) o.skin[k] = d.skin[k].filter(c => has(PAINTS)(c)).slice(0, 20);
@@ -57,7 +60,7 @@ function tidy(d) {
 function tidyLive(d, o, cnt, has, arr) {
   const L = Array.isArray(d.live) ? d.live : [], B = Array.isArray(d.bouq) ? d.bouq : [], ids = new Set(), once = i => !ids.has(i) && ids.add(i); o.stems = cnt(d.stems, has(FLO));
   o.live = L.slice(0, 20).filter(l => isObj(l) && /^l\d{1,3}$/.test(l.id) && (l.t === 'plant' ? has(PLN)(l.k) : has(KINDS)(l.t) && has(KINDS[l.t])(l.k)) && once(l.id)).map(l => { const b = { id: l.id, t: l.t, k: l.k, n: String(l.n || '').slice(0, 24) || 'Соседи', at: num0(l.at, Date.now(), 0, Date.now()) }; if (l.t === 'plant') return { ...b, p: has(FCOL)(l.p) ? l.p : 'pink', g: num0(l.g, 10, 0, 100), w: num0(l.w, 50, 0, 100) }; const seed = Math.floor(num0(l.seed, 1, 1, 1e7)), a = l.t === 'ant', N = a ? antPlan(seed) : null; return { ...b, fr: has(FRM)(l.fr) ? l.fr : 'oak', seed, food: num0(l.food, 50, 0, 100), num: Math.floor(num0(l.num, 2, 1, a ? AMAX : 4)), eggs: Math.floor(num0(l.eggs, 0, 0, 8)), hill: num0(l.hill, 0, 0, 300), dug: a ? Math.floor(num0(l.dug, N.start, N.start, N.N.length)) : 0, pg: num0(l.pg, 0, 0, 1), gr: num0(l.gr, 0, 0, 1) }; });
-  o.bouq = B.slice(0, 24).filter(b => isObj(b) && /^b\d{1,3}$/.test(b.id) && has(VAS)(b.v) && Array.isArray(b.f) && once(b.id)).map(b => ({ id: b.id, n: String(b.n || 'Букет').slice(0, 24), v: b.v, c: has(FCOL)(b.c) ? b.c : 'white', d: arr(b.d, has(BDEC)), f: b.f.slice(0, BMAX).filter(f => Array.isArray(f) && has(FLO)(f[0])).map(f => [f[0], has(FCOL)(f[1]) ? f[1] : '', num0(f[2], 29, 0, BW) | 0, num0(f[3], 20, 0, 44) | 0]) }));
+  o.bouq = B.slice(0, 24).filter(b => isObj(b) && /^b\d{1,3}$/.test(b.id) && has(VAS)(b.v) && Array.isArray(b.f) && once(b.id)).map(b => ({ id: b.id, n: String(b.n || 'Букет').slice(0, 24), v: b.v, c: has(FCOL)(b.c) ? b.c : 'white', ...tidyVase(b), d: arr(b.d, has(BDEC)), f: b.f.slice(0, BMAX).filter(f => Array.isArray(f) && has(FLO)(f[0])).map(f => [f[0], has(FCOL)(f[1]) ? f[1] : '', num0(f[2], 29, 0, BW) | 0, num0(f[3], 20, 0, 44) | 0, 0, f[5]]).map(saveF) }));
 }
 function load(id) { try { return tidy(JSON.parse(ls.get(SKEY(id)))); } catch (e) { return null; } }
 let noSave = false;
@@ -88,7 +91,7 @@ const view = $('#scene'), vx = view.getContext('2d');
 const buf = newCanvas(W, H), cx = buf.getContext('2d');
 /* крупный холст для карт и подземелий: вдвое подробнее */
 const hbuf = newCanvas(W * 2, H * 2), hx = hbuf.getContext('2d');
-const isHi = () => scene === 'game' && game && game.hi || !!worldNow();
+const isHi = () => scene === 'game' && game && game.hi || !!worldNow() || House.on;
 const dark = newCanvas(W, H), dx = dark.getContext('2d');
 cx.imageSmoothingEnabled = false;
 let T = 0, scene = 'home', shopK = null, edit = null, game = null, shake = 0, flash = 0;
@@ -174,14 +177,14 @@ const QUESTS = [
   { k: 'friend', n: 2, r: 50, t: 'Поздороваться с 2 прохожими в парке' }, { k: 'cook', n: 1, r: 60, t: 'Приготовить блюдо по книге рецептов' }, { k: 'paint', n: 1, r: 45, t: 'Перекрасить любой предмет' },
   { k: 'craft', n: 1, r: 80, t: 'Собрать мебель в мастерской' }, { k: 'battle', n: 2, r: 70, t: 'Очистить 2 комнаты в пикси-квесте' },
   { k: 'throw', n: 2, r: 40, t: 'Поднять питомца и уронить на пол 2 раза' },
-  { k: 'ball', n: 12, r: 45, t: 'Поиграть в мяч: 12 касаний' }, { k: 'bouq', n: 1, r: 60, t: 'Собрать букет в «Лепестке»' }, { k: 'zoo', n: 2, r: 50, t: 'Покормить маленьких соседей 2 раза', ok: () => S.live.some(l => l.t !== 'plant') }, { k: 'water', n: 2, r: 40, t: 'Полить растения 2 раза', ok: () => S.live.filter(l => l.t === 'plant').length > 1 }
+  { k: 'ball', n: 12, r: 45, t: 'Поиграть в мяч: 12 касаний' }, { k: 'bouq', n: 1, r: 60, t: 'Собрать букет в «Лепестке»' }, { k: 'zoo', n: 2, r: 50, t: 'Покормить маленьких соседей 2 раза', ok: () => S.live.some(l => l.t !== 'plant') }, { k: 'mow', n: 1, r: 60, t: 'Подстричь газон на заднем дворе' }, { k: 'pick', n: 2, r: 60, t: 'Срезать 2 цветка со своей грядки' }, { k: 'water', n: 2, r: 40, t: 'Полить растения 2 раза', ok: () => S.live.filter(l => l.t === 'plant').length > 1 }
 ];
 const ACH = [
   ['feed', 25, 'Личный повар', 'Накормить 25 раз', 100], ['pet', 200, 'Заглаженный', 'Погладить 200 раз', 120], ['game', 15, 'Киберспортсмен', 'Сыграть 15 раз', 150],
   ['gagkind', 10, 'Любитель цирка', 'Открыть 10 разных приколов', 200], ['form', 8, 'Биолог', 'Открыть 8 форм питомцев', 250], ['form', 20, 'Профессор пиксиков', 'Открыть 20 форм питомцев', 600], ['furn', 15, 'Хомяк-дизайнер', 'Купить 15 предметов для дома', 200],
   ['wearbuy', 10, 'Икона стиля', 'Купить 10 вещей или красок', 200], ['poop', 20, 'Говорящий с кучками', 'Убрать 20 кучек', 100], ['evo', 4, 'Дедушка Дарвин', 'Пройти 4 эволюции', 150],
   ['throw', 20, 'Космическая программа', 'Уронить питомца 20 раз (он не против)', 80], ['spent', 3000, 'Кошелёк худеет', 'Потратить 3000 монет', 200], ['cook', 10, 'Шеф-повар', 'Приготовить 10 блюд', 200], ['stick', 25, 'Липкие пальцы', 'Собрать 25 разных наклеек', 250], ['boss', 3, 'Гроза Большого Аппетита', 'Победить 3 боссов пикси-квеста', 400],
-  ['ball', 100, 'Вечный двигатель', 'Набрать 100 касаний мяча', 150], ['bouq', 5, 'Повелитель пионов', 'Собрать 5 букетов', 150], ['water', 15, 'Зелёная лапка', 'Полить растения 15 раз', 150], ['zoo', 15, 'Лучший сосед', 'Покормить маленьких соседей 15 раз', 200],
+  ['ball', 100, 'Вечный двигатель', 'Набрать 100 касаний мяча', 150], ['bouq', 5, 'Повелитель пионов', 'Собрать 5 букетов', 150], ['water', 15, 'Зелёная лапка', 'Полить растения 15 раз', 150], ['mow', 5, 'Повелитель газона', 'Подстричь весь двор 5 раз', 200], ['grow', 15, 'Садовник года', 'Вырастить 15 цветов на грядках', 250], ['zoo', 15, 'Лучший сосед', 'Покормить маленьких соседей 15 раз', 200],
   ['gen', 3, 'Династия', 'Вырастить 3 поколения', 300]
 ];
 function ev(k, n = 1) {
@@ -413,11 +416,11 @@ function goHome(room) {
   if (scene === 'home' && S.room === room) return;
   if (P.lock) return;
   if (!S.pet.sleep) stopActs();
-  scene = 'home'; if (room) S.room = room; edit = edit && { sel: null }; parts = []; P.falling = P.grab = false; P.z = 0; friends = [];
+  if (House.on) House.off(); scene = 'home'; if (room) S.room = room; edit = edit && { sel: null }; parts = []; P.falling = P.grab = false; P.z = 0; friends = [];
   P.x = clamp(P.x, 30, 160); if (P.x > W) P.x = 96; P.y = clamp(P.y, 136, 158); Snd.setSong(S.pet.sleep ? 'night' : 'home'); syncUI(); if (!sheet) renderSheet(true);
   if (S.pet.sleep) { P.inBed = null; sleepNow(); }
 }
-function nextRoom(d) { if (P.lock || bath) return; Snd.play('tap'); goHome(ROOMS[(ROOMS.indexOf(S.room) + d + ROOMS.length) % ROOMS.length]); }
+function nextRoom(d) { if (P.lock || bath || House.on) return; Snd.play('tap'); Swipe.go(d); }
 let friends = [];
 function goTown() {
   if (P.lock) return;
@@ -462,13 +465,13 @@ function update(dt) {
   else if (scene === 'home') updHome(dt);
   else if (scene === 'shop') Shop.update(dt);
   if (S.pet.st < 4 && S.pet.gp >= NEED[S.pet.st] && scene === 'home' && !P.busy && !edit && !S.pet.sleep && $('#modal').hidden) evolve();
-  if ((saveT += dt) > 4) { saveT = 0; liveTick(); save(1); Cloud.tick(4); refresh(); }
+  if ((saveT += dt) > 4) { saveT = 0; liveTick(); Yard.grow(); save(1); Cloud.tick(4); refresh(); }
 }
 function updHome(dt) {
-  const p = S.pet; updGuest(dt); bagTick(); const play = ballTick(dt);
-  if (S.room === 'garden' && Math.random() < dt * 5) {
-    if (S.rooms.garden.wall === 'winter') fx('flake', rnd(0, W), -4, 1, { vy: 18, vx: 4, life: 9, sway: 14 });
-    const s = S.rooms.garden.items.find(i => FURN[i.id].petals); if (s && Math.random() < .25) fx('petal', s.x + rnd(-20, 20), s.y - 44, 1, { vy: 14, vx: 10, life: 4, sway: 18 });
+  const p = S.pet; if (House.on) return House.tick(dt); updGuest(dt); bagTick(); const play = ballTick(dt); if (S.room === 'yard' && !edit && Yard.tick(dt)) return;
+  if (isOut(S.room) && Math.random() < dt * 5) {
+    if (S.rooms[S.room].wall === 'winter') fx('flake', rnd(0, W), -4, 1, { vy: 18, vx: 4, life: 9, sway: 14 });
+    const s = S.rooms[S.room].items.find(i => FURN[i.id].petals); if (s && Math.random() < .25) fx('petal', s.x + rnd(-20, 20), s.y - 44, 1, { vy: 14, vx: 10, life: 4, sway: 18 });
   }
   if ((keys.x || keys.y) && !(Bal && Bal.carry)) { if (!P.busy && p.st > 0 && !edit) { P.tx = null; const sp = P.turbo ? 110 : 52; P.x = clamp(P.x + keys.x * sp * dt, 14, W - 14); P.y = clamp(P.y + keys.y * sp * .7 * dt, 124, 164); P.walk = true; P.k = keys.x; P.idle = 3; } return; }
   if (play || P.busy || p.st === 0 || edit) return;
@@ -533,7 +536,7 @@ function drawItem(c, it) {
     c.restore();
   }
   if (['floor', 'small'].includes(o.c) && !it.onTop) shadow(c, it.x, it.y, o.w / 2 - 1);
-  if (live) return drawLive(c, live, r.x, r.y);
+  if (live) return drawLive(c, live, r.x, r.y); if (o.plot) return drawPlot(c, o.plot, r.x, r.y);
   if (it.f) { c.save(); c.translate(r.x + s.width, r.y); c.scale(-1, 1); c.drawImage(s, 0, 0); c.restore(); } else c.drawImage(s, r.x, r.y);
   if (it.off) { c.globalAlpha = .34; const k = solid(s, INK); if (it.f) { c.save(); c.translate(r.x + s.width, r.y); c.scale(-1, 1); c.drawImage(k, 0, 0); c.restore(); } else c.drawImage(k, r.x, r.y); c.globalAlpha = 1; }
   if (o.clock) { const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) / 12, m = d.getMinutes() / 60; [[h, 4, INK], [m, 6, '#ff4f86']].forEach(([a, l, k]) => { c.fillStyle = k; for (let i = 0; i <= l; i++) c.fillRect(Math.round(it.x + Math.sin(a * 6.283) * i) - 1, Math.round(it.y - 11 - Math.cos(a * 6.283) * i), 1, 1); }); }
@@ -544,12 +547,12 @@ function sortKey(it, all) {
   return it.y;
 }
 function drawHome(c) {
-  const R = S.rooms[S.room], g = S.room === 'garden';
-  c.drawImage(roomBg(R.wall, R.floor, g, g ? tod() : ''), 0, 0);
+  const R = S.rooms[S.room], g = outOf(S.room), yd = g === 2;
+  c.drawImage(roomBg(R.wall, R.floor, g, g ? tod() : ''), 0, 0); if (yd) Yard.ground(c);
   const of = t => R.items.filter(i => FURN[i.id].c === t);
   of('wall').forEach(i => drawItem(c, i)); of('rug').sort((a, b) => a.y - b.y).forEach(i => drawItem(c, i));
   if (R.items.some(i => FURN[i.id].disco) && P.dance) discoLights(c);
-  const z = [];
+  const z = []; if (yd) Yard.zs(z, c);
   R.items.forEach(i => { const t = FURN[i.id].c; if (!i.hide && (t === 'floor' || t === 'small')) z.push([sortKey(i, R.items), () => drawItem(c, i)]); });
   S.poops.filter(p => p.r === S.room).forEach(p => z.push([p.y, () => { shadow(c, p.x, p.y, 7); c.drawImage(POOP, p.x - 9, p.y - 15 + (Math.floor(T * 2 + p.x) % 2)); if (Math.random() < .01) fx('stink', p.x, p.y - 14, 1, { vy: -10, vx: 3, life: 1.4 }); }]));
   const py = P.inBed ? P.inBed.y - .1 : P.inTub ? P.inTub.y - .1 : P.y + (P.zadd || 0);
@@ -565,7 +568,7 @@ function drawHome(c) {
   z.forEach(q => q[1]());
   if (S.light) R.items.forEach(i => { const o = FURN[i.id].glow; if (!o || i.off) return; const r = itemRect(i), gx = r.x + (i.f ? FURN[i.id].w - o[0] : o[0]); c.fillStyle = '#ffe98a'; [[1, .1], [.6, .12]].forEach(([k, a]) => { c.globalAlpha = a; c.beginPath(); c.arc(gx, r.y + o[1], o[2] * k, 0, 7); c.fill(); }); c.globalAlpha = 1; });
   if (edit) drawEdit(c, R);
-  drawParts(c); if (S.light) liveMarks(c);
+  drawParts(c); if (S.light) liveMarks(c); if (yd) Yard.over(c);
   if (!S.light) {
     dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H); dx.fillStyle = 'rgba(28,18,82,.66)'; dx.fillRect(0, 0, W, H); dx.globalCompositeOperation = 'destination-out';
     R.items.forEach(i => { const o = FURN[i.id].glow; if (!o || i.off) return; const r = itemRect(i), gx = r.x + (i.f ? FURN[i.id].w - o[0] : o[0]), gy = r.y + o[1]; [[1.5, .28], [1.1, .3], [.7, .4]].forEach(([k, a]) => { dx.globalAlpha = a; dx.beginPath(); dx.arc(gx, gy, o[2] * k + Math.sin(T * 3) * .6, 0, 7); dx.fill(); }); dx.globalAlpha = 1; });
@@ -584,9 +587,9 @@ function drawEdit(c, R) {
 }
 let draw = function () {
   const c = cx; c.imageSmoothingEnabled = false;
-  const hi = S && S.pet && isHi(); if (hi) { hx.imageSmoothingEnabled = false; const w = worldNow(); if (w) w.draw(hx); else game.draw(hx); irisDraw(hx, VW, VH); }
+  const hi = S && S.pet && isHi(); if (hi) { hx.imageSmoothingEnabled = false; const w = worldNow(); if (House.on) House.draw(hx); else if (w) w.draw(hx); else game.draw(hx); irisDraw(hx, VW, VH); }
   else if (S && S.pet) {
-    if (scene === 'home') drawHome(c); else if (scene === 'shop') Shop.draw(c); else if (scene === 'game' && game) game.draw(c);
+    if (scene === 'home') { drawHome(c); if (Swipe.on) Swipe.draw(c); } else if (scene === 'shop') Shop.draw(c); else if (scene === 'game' && game) game.draw(c);
     irisDraw(c, W, H); if (P.glass) P.glass(c);
     if (flash > 0) { c.globalAlpha = Math.min(1, flash); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   } else c.drawImage(roomBg('meadow', '', true, tod()), 0, 0);

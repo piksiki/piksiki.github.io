@@ -212,7 +212,7 @@ class Watch {
   leave() { this.sim.leave(); this.l.at = Date.now(); lens = null; sayAt = null; }
   quit() { const p = this.pos, it = this.it; endGame('home'); P.x = p[0]; P.y = p[1]; save(); if (S.pet.sleep) sleepNow(); lens = { x: it.x, y: it.y - 20, k: 3 }; const q = lens; tween(.45, f => { q.k = 3 - 2 * EASE(f); }).then(() => { if (lens === q) lens = null; }); }
   draw(c) {
-    const R = S.rooms[S.room], g = S.room === 'garden'; c.drawImage(roomBg(R.wall, R.floor, g, g ? tod() : ''), 0, 0, W, 130, 0, 0, W * 2, 260); c.fillStyle = INK; c.fillRect(0, 298, W * 2, 38); c.fillStyle = WL; c.fillRect(0, 300, W * 2, 36); c.fillStyle = lt(WL, .4); c.fillRect(0, 300, W * 2, 3); c.fillStyle = 'rgba(43,29,82,.25)'; c.fillRect(8, 300, 372, 6);
+    const R = S.rooms[S.room], g = outOf(S.room); c.drawImage(roomBg(R.wall, R.floor, g, g ? tod() : ''), 0, 0, W, 130, 0, 0, W * 2, 260); c.fillStyle = INK; c.fillRect(0, 298, W * 2, 38); c.fillStyle = WL; c.fillRect(0, 300, W * 2, 36); c.fillStyle = lt(WL, .4); c.fillRect(0, 300, W * 2, 3); c.fillStyle = 'rgba(43,29,82,.25)'; c.fillRect(8, 300, 372, 6);
     c.save(); c.beginPath(); c.rect(GLX, GLY, AGW, AGH); c.clip(); c.save(); c.translate(GLX, GLY); this.sim.draw(c); c.restore(); drawParts(c); c.globalAlpha = .16; c.fillStyle = '#ffffff'; for (let i = 0; i < AGH; i += 2) { c.fillRect(GLX + 300 - i, GLY + i, 16, 2); c.fillRect(GLX + 326 - i, GLY + i, 6, 2); } c.globalAlpha = 1; c.restore(); frameBox(c, 2, 16, 380, 284, 14, this.l.fr);
     if (S.pet.st && !S.pet.sleep) { const s = petSprite(S.pet.sp, { s: Math.floor(T * 1.7) % 2, k: 1, e: this.t < 1.2 || T - (this.fd || -9) < 2 ? 'star' : (T % 3.7) < .13 ? 'blink' : 'open', m: T - (this.fd || -9) < 2 ? 'open' : 'cat', a: 'up' }, S.pet.wear, S.pet.dye); c.drawImage(s, 40 - PCX * 1.6, 366 - PBY * 1.6 + Math.round(Math.sin(T * 1.7)) * 2, s.width * 1.6, s.height * 1.6); }
   }
@@ -251,13 +251,13 @@ function liveTick() {
   }
 }
 /* поставить покупку в гостиную на свободное место */
-function autoPlace(id) {
-  const o = FURN[id], ys = o.c === 'floor' ? [126, 138, 152] : [140, 152, 162]; let best = null;
-  ['living', 'bed', 'kitchen', 'garden'].forEach((r, n) => {
+function autoPlace(id, rooms = ['living', 'bed', 'kitchen', 'garden']) {
+  const o = FURN[id], ys = o.c === 'wall' ? [92, 104] : o.c === 'rug' ? [140, 156, 166] : o.c === 'floor' ? [126, 138, 152] : [140, 152, 162]; let best = null;
+  rooms.forEach((r, n) => {
     const R = S.rooms[r]; if (R.items.length >= 40) return;
     for (const y of ys) for (let x = Math.ceil(o.w / 2) + 4; x < W - o.w / 2 - 3; x += 6) {
       let s = n * 60 + Math.abs(x - 96) * .02 + (o.c === 'floor' ? (y - 126) * .5 : 0);
-      for (const i of R.items) { const q = FURN[i.id]; if (!q || q.c === 'rug' || q.c === 'wall' && !q.disco) continue; const a = Math.min(x + o.w / 2, i.x + q.w / 2) - Math.max(x - o.w / 2, i.x - q.w / 2), b = Math.min(y, i.y) - Math.max(y - o.h, i.y - q.h); if (a > 0 && b > 0) s += a * b * (q.live || q.bouq ? .4 : .1); }
+      for (const i of R.items) { const q = FURN[i.id]; if (!q || (q.c === 'rug') !== (o.c === 'rug') || (q.c === 'wall' && !q.disco) !== (o.c === 'wall')) continue; const a = Math.min(x + o.w / 2, i.x + q.w / 2) - Math.max(x - o.w / 2, i.x - q.w / 2), b = Math.min(y, i.y) - Math.max(y - o.h, i.y - q.h); if (a > 0 && b > 0) s += a * b * (q.live || q.bouq ? .4 : .1); }
       if (!best || s < best[0]) best = [s, x, y, r];
     }
   });

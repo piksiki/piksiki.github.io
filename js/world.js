@@ -53,6 +53,7 @@ const BLD = {
   home: { x: 5, y: 14, w: 112, h: 116, d: 3, wall: '#fff4e0', roof: '#ff8fb4', type: 'gable' },
   market: { x: 16, y: 14, w: 176, h: 122, d: 5, type: 'hip' }, furn: { x: 29, y: 14, w: 144, h: 116, d: 4, type: 'hip' }, boutique: { x: 43, y: 14, w: 128, h: 120, d: 3, type: 'gable' },
   salon: { x: 4, y: 29, w: 128, h: 114, d: 3, type: 'hip' }, flora: { x: 57, y: 14, w: 144, h: 120, d: 4, type: 'gable' }, zoo: { x: 57, y: 29, w: 144, h: 116, d: 4, type: 'hip' }, arcade: { x: 43, y: 29, w: 144, h: 118, d: 4, type: 'flat' }, work: { x: 4, y: 43, w: 128, h: 116, d: 3, type: 'hip' },
+  yard: { x: 57, y: 43, w: 144, h: 116, d: 4, type: 'gable' },
   gosha: { x: 17, y: 43, w: 96, h: 100, d: 2, wall: '#e4f6c8', roof: '#6cc46a', type: 'gable', res: 1, n: 'Дом Гоши' }, luna: { x: 33, y: 43, w: 96, h: 100, d: 2, wall: '#e0e4ff', roof: '#8a7cf0', type: 'hip', res: 1, n: 'Дом Луны' }
 };
 const doorX = k => (BLD[k].x + BLD[k].d + 1) * TL, doorY = k => BLD[k].y * TL + 11;
@@ -77,7 +78,7 @@ function houseSprite(k, winter) {
   });
   const x = cv.getContext('2d');
   if (shop) {
-    const show = { market: ['apple', 'croissant', 'icecream', 'burger', 'cake', 'milk'].map(goodSprite), furn: ['cactus', 'teddy', 'duck', 'lampS', 'flowers'].map(i => furnSprite(i)), boutique: ['crown', 'cap', 'bow'].map(wearIcon), salon: ['rose', 'mint', 'rainbow'].map(dyeIcon), arcade: ['ball', 'duck', 'teddy'].map(i => furnSprite(i)), work: ['gnome', 'ball', 'lampS'].map(i => furnSprite(i)), flora: ['peony', 'sun', 'tulip', 'hyd', 'lily', 'rose'].map(i => floSpr(i)), zoo: [birdSpr('volna', crit({ t: 'bird', k: 'volna', seed: 3 }, 0)), mouseSpr('snow', crit({ t: 'mouse', k: 'snow', seed: 3 }, 0), 'sit'), birdSpr('kanar', crit({ t: 'bird', k: 'kanar', seed: 3 }, 0)), mouseSpr('caram', crit({ t: 'mouse', k: 'caram', seed: 3 }, 0), 'sit')] }[k];
+    const show = { market: ['apple', 'croissant', 'icecream', 'burger', 'cake', 'milk'].map(goodSprite), furn: ['cactus', 'teddy', 'duck', 'lampS', 'flowers'].map(i => furnSprite(i)), boutique: ['crown', 'cap', 'bow'].map(wearIcon), salon: ['rose', 'mint', 'rainbow'].map(dyeIcon), arcade: ['ball', 'duck', 'teddy'].map(i => furnSprite(i)), work: ['gnome', 'ball', 'lampS'].map(i => furnSprite(i)), flora: ['peony', 'sun', 'tulip', 'hyd', 'lily', 'rose'].map(i => floSpr(i)), yard: ['flam', 'gnome', 'pumpk', 'mushl', 'frogs'].map(i => furnSprite(i)), zoo: [birdSpr('volna', crit({ t: 'bird', k: 'volna', seed: 3 }, 0)), mouseSpr('snow', crit({ t: 'mouse', k: 'snow', seed: 3 }, 0), 'sit'), birdSpr('kanar', crit({ t: 'bird', k: 'kanar', seed: 3 }, 0)), mouseSpr('caram', crit({ t: 'mouse', k: 'caram', seed: 3 }, 0), 'sit')] }[k];
     let n = 0; [[16, dx - 23], [dx + 24, w - 15]].forEach(([a, e]) => { while (n < show.length) { const i = show[n], hh = Math.min(19, i.height), ww = Math.round(i.width * hh / i.height); if (a + ww > e) break; x.drawImage(i, a, h - 11 - hh, ww, hh); a += ww + 3; n++; } n = Math.max(n, 2); });
   }
   return cv;
@@ -108,7 +109,7 @@ Object.assign(Town, {
     for (let i = 0; i < w * h; i++) if (M[i] === 4) this.solid[i] = 1;
     const tr = (x, y) => { this.put(treeSprite(win), (x + 1) * TL, (y + 1) * TL, { tree: 1 }); this.block(x, y, 2, 1); };
     for (let x = 0; x < w; x += 2) { tr(x, 1); tr(x, 3); } for (let y = 5; y < 45; y += 2) { tr(0, y); if (y % 4 === 1 && ![13, 29].includes(y)) tr(2, y); tr(w - 2, y); if (y % 4 === 3) tr(w - 4, y); } this.block(0, 0, w, 4); this.block(0, 0, 2, 48); this.block(w - 2, 0, 2, 48);
-    [[13, 7], [13, 10], [27, 8], [27, 11], [39, 7], [40, 10], [38, 11], [17, 18], [35, 18], [37, 22], [35, 26], [17, 34], [20, 33], [35, 33], [37, 35], [42, 33], [51, 34], [43, 36], [12, 34], [10, 32], [57, 32], [65, 32], [56, 18], [66, 18], [57, 40], [65, 39]].forEach(([x, y]) => tr(x, y));
+    [[13, 7], [13, 10], [27, 8], [27, 11], [39, 7], [40, 10], [38, 11], [17, 18], [35, 18], [37, 22], [35, 26], [17, 34], [20, 33], [35, 33], [37, 35], [42, 33], [51, 34], [43, 36], [12, 34], [10, 32], [57, 32], [65, 32], [56, 18], [66, 18], [67, 37]].forEach(([x, y]) => tr(x, y));
     for (const k in BLD) { const b = BLD[k], sp = houseSprite(k, win), tw = b.w / TL, th = Math.ceil((b.h - 26) / TL); this.put(sp, b.x * TL + b.w / 2, b.y * TL, { k }); this.block(b.x, b.y - th, tw, th); this.block(b.x + b.d, b.y - 1, 2, 1, 0); this.ents.push({ fr: () => signCv(k, Math.floor(T * 2.4) % 2), sp: 0, sign: k, x: SHOPS[k] ? b.x * TL + b.w / 2 : doorX(k), y: b.y * TL - (SHOPS[k] ? 49 : 38), z: b.y * TL + .1 }); this.spots.push({ k, x: doorX(k), y: doorY(k), hx: doorX(k), hy: b.y * TL - 40, n: k === 'home' ? 'Мой дом' : SHOPS[k] ? SHOPS[k].n : b.n, sg: 1, lx: b.x * TL + b.w / 2, ly: b.y * TL - b.h + 4, hit: [b.x * TL, b.y * TL - b.h, b.w, b.h], door: 1 }); }
     /* площадь, причал, портал, таблички */
     this.ents.push({ fr: () => bigFountain(Math.floor(T * 6) % 3), sp: 0, x: FNT.x, y: FNT.y + 4 }); this.block(25, 22, 6, 3); this.spots.push({ k: 'fountain', x: FNT.x, y: FNT.y + 13, hx: FNT.x, hy: FNT.y - 72, n: 'Фонтан', lx: FNT.x, ly: FNT.y - 74, hit: [FNT.x - 48, FNT.y - 74, 96, 78] });

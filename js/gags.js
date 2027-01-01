@@ -171,7 +171,7 @@ function useItem(it, auto) {
       async mail() { a.o({ e: 'star', m: 'open', a: 'hold' }); const n = a.prop({ y: 999, draw(c) { c.drawImage(PAPER, Math.round(P.x) - 11, Math.round(P.y) - 24); } }); await a.w(.5); a.say(pick(['«Вы выиграли миллион листиков»', '«Гена колется. Соседи»', '«Скидка 100% на воздух»', '«Привет! Это ты из завтра. Ешь суп»', '«Срочно! Утка не ваша»', '«Носок у нас. Ждите условий»']), 3); await a.w(2.8); a.rm(n); a.o({ e: 'happy', m: 'tongue' }); await a.w(.6); },
       async gnome() { P.x = clamp(it.x + 26, 20, 176); a.o({ e: 'open', m: 'cat', k: -1 }); await a.w(.8); a.o({ e: 'open', m: 'cat', k: 1 }); const x0 = it.x; await a.w(.5); it.x = clamp(it.x + (it.x > 96 ? -22 : 22), 16, 176); Snd.play('place'); await a.w(.6); a.o({ e: 'wow', m: 'o', k: 0 }); fxh('bang', 2); a.say('ОН ШЕВЕЛЬНУЛСЯ!'); await a.w(1.6); it.x = x0; gag('gnome'); a.o({ e: 'smug', m: 'wavy' }); a.say('Аркадий, прекрати.'); await a.w(1.4); }
     };
-    if (A[u]) await A[u](); else await a.hop(1);
+    if (A[u]) await A[u](); else if (USEX[u]) await USEX[u](a, it); else await a.hop(1);
   });
 }
 

@@ -31,7 +31,8 @@ view.addEventListener('pointerdown', e => {
   if (scene === 'shop') return Shop.tap(x, y);
   if (scene === 'town') { Town.held = { x, y, t: T }; return Town.tap(x * 2 + Cam.x, y * 2 + Cam.y); }
   if (edit) { const it = itemAt(x, y, true); if (it !== edit.sel) painting = false; edit.sel = it || null; if (it) { ptr.it = it; ptr.dx = it.x - x; ptr.dy = it.y - y; Snd.play('tap'); } renderSheet(); return; }
-  if (bath) { ptr.b = 1; return; }
+  if (House.on) { ptr = null; return House.tap(x, y); } if (Swipe.on) { ptr = null; return; } if (bath) { ptr.b = 1; return; }
+  if (Yard.down(x, y)) { ptr.yd = 1; return; }
   if (bagP && !bagP.op && Math.abs(x - bagP.x) < 22 && y > bagP.y - 58 && y < bagP.y + 4) return openBag();
   if (gift && gift.z <= 0 && Math.abs(x - gift.x) < 16 && y > 120 && y < 154) return openGift();
   const pp = S.poops.find(p => p.r === S.room && Math.abs(p.x - x) < 11 && y > p.y - 17 && y < p.y + 4); if (pp) return cleanPoop(pp);
@@ -45,9 +46,13 @@ view.addEventListener('pointermove', e => {
   if (scene === 'town') { if (Town.held) { Town.held.x = x; Town.held.y = y; } return; }
   if (scene === 'shop') { if (Shop.k === 'market') Market.move(x, y); return; }
   if (scene === 'home' && bath && !bath.done) { if (onPet(x, y, 10)) { const d = Math.hypot(x - px, y - py); if (d > .6 && d < 60) { addFoam(x + rnd(-4, 4), y + rnd(-4, 4), Math.min(2.4, d * .16)); if (Math.random() < .25) { Snd.play('rub'); fx('bubs', x, y, 1, { vy: -14 }); } } } return; }
-  if (!ptr) { if (scene === 'home') view.style.cursor = bath ? 'none' : edit ? 'move' : onPet(x, y) ? 'grab' : itemAt(x, y) ? 'pointer' : 'default'; return; }
+  if (House.on) { view.style.cursor = House.hover(x, y) ? 'pointer' : 'default'; return; } if (ptr && ptr.yd) return Yard.move(x, y);
+  if (ptr && ptr.sw) { const n = performance.now(); if (n - ptr.st > 16) { ptr.vx = (x - ptr.x) / (n - ptr.st) * 1000; ptr.st = n; ptr.x = x; } return Swipe.move(x - ptr.x0); }
+  if (!ptr) { if (scene === 'home') view.style.cursor = Yard.mode === 'can' && S.room === 'yard' ? 'none' : bath ? 'none' : edit ? 'move' : onPet(x, y) ? 'grab' : itemAt(x, y) ? 'pointer' : 'default'; return; }
   if (ptr.ball) return ballMove(x, y);
   const d = Math.hypot(x - ptr.x, y - ptr.y); ptr.mv += d; ptr.x = x; ptr.y = y;
+  /* повели пальцем вбок: листаем комнаты */
+  if (ptr.tap && Math.abs(x - ptr.x0) > 12 && Math.abs(x - ptr.x0) > Math.abs(y - ptr.y0) * 1.7 && Swipe.start()) { ptr.sw = 1; ptr.st = performance.now(); ptr.vx = 0; return Swipe.move(x - ptr.x0); }
   if (edit && ptr.it) { const it = ptr.it, o = FURN[it.id], c = o.c; ptr.moved = ptr.mv > 3; if (!ptr.moved) return; it.x = Math.round(clamp(x + ptr.dx, 6, W - 6)); const ny = y + ptr.dy; it.y = Math.round(c === 'wall' ? clamp(ny, o.h + 6, FY + 6) : c === 'floor' ? clamp(ny, FY + 4, H - 1) : c === 'rug' ? clamp(ny, FY + 14, H - 1) : clamp(ny, 46, H - 1)); return; }
   if (P.grab) { P.x = clamp(x, 14, W - 14); P.z = clamp(P.y - y - 8, 0, 130); return; }
   if (ptr.pet && S.pet.st > 0 && !S.pet.sleep && !P.lock) { if (ptr.y0 - y > 20 && y < P.y - petH() - 4) { P.stroking = false; grabPet(); return; } if (onPet(x, y, 10)) { ptr.str = 1; stroke(d); } }
@@ -55,23 +60,23 @@ view.addEventListener('pointermove', e => {
 const endPtr = e => {
   Town.held = null;
   if (scene === 'game' && game && game.multi) { ptr = null; return game.up(e.pointerId); }
-  if (!ptr) return; const p = ptr; ptr = null; if (scene === 'game') return game && !game.ended && game.up(); if (scene === 'shop' && Shop.k === 'market') return Market.up(); if (p.ball) return ballUp();
+  if (!ptr) return; const p = ptr; ptr = null; if (scene === 'game') return game && !game.ended && game.up(); if (scene === 'shop' && Shop.k === 'market') return Market.up(); if (p.ball) return ballUp(); if (p.yd) return Yard.up(); if (p.sw) return Swipe.end(performance.now() - p.st > 120 ? 0 : p.vx);
   if (P.grab) return dropPet(); if (edit) { if (p.moved) { ev('move'); p.it.wob = T; Snd.play('place'); save(); } return; } if (scene !== 'home') return;
   if (p.pet && !p.str && p.mv < 10) return poke();
-  if (p.tap && p.mv < 10 && !P.lock) { const it = itemAt(p.x, p.y); if (it) return touchItem(it); if (p.y > FY + 6 && !S.pet.sleep && S.pet.st > 0 && !bath) { stopActs(); P.speed = 60; P.tx = clamp(p.x, 14, W - 14); P.ty = clamp(p.y, 126, 164); P.idle = 4; fx('dust', p.x, p.y, 2, { vy: -4, life: .4 }); } }
+  if (p.tap && p.mv < 10 && !P.lock) { const it = itemAt(p.x, p.y); if (it) return FURN[it.id].plot ? Yard.tapBed(it, p.x) : touchItem(it); if (p.y > FY + 6 && !S.pet.sleep && S.pet.st > 0 && !bath) { stopActs(); P.speed = 60; P.tx = clamp(p.x, 14, W - 14); P.ty = clamp(p.y, 126, 164); P.idle = 4; fx('dust', p.x, p.y, 2, { vy: -4, life: .4 }); } }
 };
 view.addEventListener('pointerup', endPtr); view.addEventListener('pointercancel', endPtr);
 /* клавиатура и три кнопки корпуса */
 const KM = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'upk', ArrowDown: 'downk', KeyA: 'left', KeyD: 'right', KeyW: 'upk', KeyS: 'downk' }, held = new Set();
 const axes = () => { keys.x = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0); keys.y = (held.has('downk') ? 1 : 0) - (held.has('upk') ? 1 : 0); };
 addEventListener('keydown', e => {
-  if (e.target.matches('input,textarea')) { if (e.key === 'Enter' && e.target.id === 'pname') $('#mbox .acts:last-child .btn').click(); return; } if (e.key === 'Escape') { if (!$('#modal').hidden) return; return sheet ? closeSheet() : scene !== 'home' && $('#exit').click(); } if (!$('#modal').hidden) return;
-  const k = KM[e.code]; if (k) { if (e.target.closest('#sbody,#stabs')) return; e.preventDefault(); if (!held.has(k) && scene === 'game' && game && !game.ended) game.key(k); held.add(k); axes(); } else if ((e.code === 'Space' || e.key === 'Enter') && !e.target.closest('button')) { e.preventDefault(); if (e.repeat) return; Snd.init(); if (scene === 'game' && game && !game.ended) game.key('ok'); else if (worldNow()) worldNow().key(); else if (scene === 'home') poke(); }
+  if (e.target.matches('input,textarea')) { if (e.key === 'Enter' && e.target.id === 'pname') $('#mbox .acts:last-child .btn').click(); return; } if (e.key === 'Escape') { if (!$('#modal').hidden) return; return House.on ? House.pickRoom(S.room) : Yard.mode ? Yard.set('') : sheet ? closeSheet() : scene !== 'home' && $('#exit').click(); } if (!$('#modal').hidden) return;
+  const k = KM[e.code]; if (k) { if (e.target.closest('#sbody,#stabs')) return; e.preventDefault(); if (!held.has(k) && scene === 'game' && game && !game.ended) game.key(k); if (!held.has(k) && House.on) House.key(k); held.add(k); axes(); } else if ((e.code === 'Space' || e.key === 'Enter') && !e.target.closest('button')) { e.preventDefault(); if (e.repeat) return; Snd.init(); if (scene === 'game' && game && !game.ended) game.key('ok'); else if (worldNow()) worldNow().key(); else if (House.on) House.key('ok'); else if (scene === 'home') poke(); }
 });
 addEventListener('keyup', e => { const k = KM[e.code]; if (k) { held.delete(k); axes(); } }); addEventListener('blur', () => { held.clear(); axes(); });
 const hold = (id, k, tap) => { const b = $(id); b.addEventListener('pointerdown', () => { Snd.init(); if (scene === 'game' || worldNow()) { held.add(k); axes(); if (scene === 'game' && game && !game.ended) game.key(k); } }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, () => { held.delete(k); axes(); })); b.addEventListener('click', () => { if ((scene === 'home' || scene === 'shop') && !worldNow()) { Snd.play('tap'); tap(); } }); };
 hold('#ba', 'left', () => { selI = (selI + 1) % ICONS.length; syncUI(); }); hold('#bc', 'right', () => { if (sheet) closeSheet(); selI = -1; syncUI(); });
-$('#bb').addEventListener('click', () => { Snd.init(); if (scene === 'game' && game && !game.ended) game.key('ok'); else if (worldNow()) worldNow().key(); else if (scene === 'home') { if (selI >= 0) ICONS[selI][4](); else poke(); } });
+$('#bb').addEventListener('click', () => { Snd.init(); if (scene === 'game' && game && !game.ended) game.key('ok'); else if (worldNow()) worldNow().key(); else if (House.on) House.key('ok'); else if (scene === 'home') { if (selI >= 0) ICONS[selI][4](); else poke(); } });
 $('#modal').addEventListener('pointerdown', () => Snd.init());
 
 /* мочалка и ладошка в комнате */
