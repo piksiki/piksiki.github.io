@@ -396,5 +396,9 @@ body.dun #toast{top:auto;bottom:8px;left:8px;right:84px;align-items:flex-start;t
 @media (hover:none){.lay:not(.on) .lyx{display:none}.lay.on .lyx{width:28px;height:28px;right:-7px;top:-8px}.layl{gap:10px}}
 @media (max-width:699px){.layl{max-height:none;flex-wrap:nowrap;overflow:auto hidden;padding:9px 12px 4px 2px}.lays{margin-bottom:8px}.lays>b{margin:0;font-size:16px}}
 /* телевизор: кнопки по краям, чтобы не закрывать зрителя и ручки */
-.tvon #hud:not([hidden])~#exit{top:4px}.tvon #tools{justify-content:space-between;padding:0 8px}
+.tvon #hud:not([hidden])~#exit{top:4px}.tvon #tools .btn:only-child{margin:0 auto!important}.tvon #tools{justify-content:space-between;padding:0 8px}
 @media (max-width:560px){.tvon #tools{gap:6px}.tvon #tools .btn{font-size:13px}.tvon #tools .btn:last-child{margin-left:auto}.tvon #exit{font-size:0;gap:0;padding:2px 6px 4px;min-height:38px;min-width:40px;justify-content:center}.tvon #exit .bi{margin:0}.tvon #hud span{max-width:64vw;overflow:hidden;text-overflow:ellipsis}}
+.rsh{display:flex;flex-wrap:wrap;gap:5px}.rsh button{width:44px;height:34px;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 2px var(--ink);border:0;cursor:pointer}.rsh button img{width:32px;image-rendering:pixelated}.rsh button[aria-pressed=true]{background:#ffe27a;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.chips .tg{font-size:14px}.phr{margin-bottom:6px}
+@media (max-width:900px){#stbar .rsh{display:flex;flex-wrap:nowrap;flex:none}#stbar .rsh>*{flex:none}}
+@media (max-width:560px){.tvon #hud span:nth-child(n+2){display:none}}

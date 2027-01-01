@@ -64,7 +64,7 @@ function waterPlant(it, auto) {
   const l = FURN[it.id].live, p = S.pet; if (auto && l.w > 60) return run(async a => { await a.go(clamp(it.x + 22, 18, 174), clamp(it.y + 5, 126, 163)); a.o({ e: 'happy', m: 'cat', k: -1 }); a.say(pick(['Пахнет летом', 'Расти большой!', 'Мы с ним похожи'])); await a.w(2); });
   const done = () => {
     const was = pSt(l), dry = l.w < 85; if (dry) { ev('water'); stat('happy', 3); grow(3); l.g = Math.min(100, l.g + (l.w < 85 ? 18 : 0)); } const harvest = was === 3 && l.w < 70; l.w = 100; warned.delete(l.id); fx('spark', it.x, it.y - 34, 7, { vy: -14, w: 12 }); const st = pSt(l);
-    if (st > was) { Snd.play('magic'); it.wob = T; fx('leaf', it.x, it.y - 30, 6, { vy: 10, g: 20, sway: 12, life: 1.4, w: 12 }); toast(st === 3 ? `${l.n} в полном цвету!` : `${l.n}: ${PST[st].toLowerCase()}`, src(plantCv(l))); if (st === 3) { coins(20); giveSticker(); } } else Snd.play('yum');
+    if (st > was) { Snd.play('magic'); it.wob = T; fx('leaf', it.x, it.y - 30, 6, { vy: 10, g: 20, sway: 12, life: 1.4, w: 12 }); toast(st === 3 ? `${l.n} в полном цвету!` : `${l.n}: ${PST[st].toLowerCase()}`, src(plantCv(l))); if (st === 3) { coins(12); giveSticker(); } } else Snd.play('yum');
     if (harvest) { if (l.k === 'berry') { S.food.strawb = (S.food.strawb || 0) + 2; toast('Созрели две клубники! Они в кладовке', src(foodSprite('strawb'))); } else if (PLN[l.k].fl) { const k = PLN[l.k].fl; S.stems[k] = Math.min(20, (S.stems[k] || 0) + 1); toast(`Срезали цветок для букета: ${FLO[k].n.toLowerCase()}`, src(floSpr(k, PLN[l.k].c))); } else { coins(5); toast('Под горшком нашлось 5 монет', src(FX.coin)); } } save();
   };
   const rain = () => { fx('drop', it.x + rnd(-6, 6), it.y - 40, 1, { vy: 40, vx: 6, g: 90, life: .5, w: 1 }); };

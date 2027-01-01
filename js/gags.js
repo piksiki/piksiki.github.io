@@ -48,7 +48,7 @@ const GAGS = {
     a.o({ e: 'wow', m: 'big', a: 'up' }); const h0 = P.y; await a.t(1.6, f => { P.oy = -(h0 - 40) * f; P.rot = f * 6.28; const k = 1 - .8 * f; P.sx = P.sy = k; }); P.hide = true; P.rot = 0; beam.on = 0; if (S.pet.st === 3) S.pet.ufo = 1;
     await a.t(.8, f => { u.x += 5; u.z -= 1; }); await a.w(1.2); toast(pick(['Где-то на орбите: «Ой, какой пушистый»', 'Инопланетяне изучают щекотку', 'Идёт обмен рецептами']));
     await a.w(1.6); u.x = 240; Snd.play('ufo'); await a.t(1, f => { u.x = 240 - 144 * EASE(f); u.z = 40; }); beam.on = 1; P.x = 96; P.y = 148; P.hide = false; await a.t(1.1, f => { P.oy = -108 * (1 - f); P.sx = P.sy = .2 + .8 * f; }); P.oy = 0; beam.on = 0; Snd.play('land');
-    a.o({ e: 'star', m: 'big', a: 'up' }); a.say(pick(['Меня угостили!', 'Они просят вернуть носок', 'Там кормят лучше'])); coins(15); fxh('coin', 4, { g: 60, vy: -50 }); a.t(1, f => { u.x -= 4; u.z -= 1.4; }).catch(() => {}); await a.hop(3);
+    a.o({ e: 'star', m: 'big', a: 'up' }); a.say(pick(['Меня угостили!', 'Они просят вернуть носок', 'Там кормят лучше'])); coins(8); fxh('coin', 4, { g: 60, vy: -50 }); a.t(1, f => { u.x -= 4; u.z -= 1.4; }).catch(() => {}); await a.hop(3);
   },
   async portal(a) {
     const hole = a.prop({ y: 0, r: 0, x: P.x, yy: P.y, draw(c) { if (this.r < 1) return; c.fillStyle = '#ff8fd0'; c.beginPath(); c.ellipse(this.x, this.yy, this.r + 2, this.r * .36 + 2, 0, 0, 7); c.fill(); c.fillStyle = '#1c1240'; c.beginPath(); c.ellipse(this.x, this.yy, this.r, this.r * .36, 0, 0, 7); c.fill(); } });
@@ -111,7 +111,7 @@ const FXFOOD = {
   async tiny(a) { a.o({ e: 'wow', m: 'o' }); Snd.play('fall'); await a.t(1.2, f => { P.giant = 1 - .68 * EASE(f); }); P.fxT = 14; gag('tiny'); a.o({ e: 'happy', m: 'open', a: 'up' }); a.say('пи-пи! я тут! не наступи!', 2.4); await a.hop(6, 5); },
   async float(a) { a.o({ e: 'wow', m: 'o', a: 'up' }); a.say('Голос стал тоненький!', 1.6); Snd.tone(1200, .4, 'sine', .15, 0, 2200); await a.t(2, f => { P.oy = -78 * EASE(f); P.rot = Math.sin(f * 6) * .2; }); gag('float'); a.o({ e: 'happy', m: 'open', a: 'out', l: 1 }); await a.t(5, f => { P.oy = -78 + Math.sin(T * 2) * 5; P.x = clamp(P.x + Math.sin(T * 1.1) * .5, 24, 168); P.rot = Math.sin(T * 1.7) * .25; P.o.l = 1 + Math.floor(T * 3) % 2; }); a.o({ e: 'wow', m: 'o' }); Snd.play('fart'); await a.t(1.2, f => { P.oy = -78 * (1 - f); P.ox = Math.sin(f * 30) * 26 * (1 - f); P.rot = f * 12.56; }); P.oy = P.ox = P.rot = 0; Snd.play('land'); a.o({ e: 'spiral', m: 'wavy' }); await a.w(1.2); },
   async rainbow(a) { P.rain = 1; P.fxT = 20; gag('rainbow'); P.dance = 1; a.say('Я переливаюсь!', 1.4); try { for (let i = 0; i < 12; i++) { a.o({ e: 'star', m: 'big', a: ['left', 'up', 'right', 'out'][i % 4], l: 1 + i % 2 }); fxh('spark', 1, { w: 20 }); Snd.tone(440 * 2 ** ([0, 4, 7, 12][i % 4] / 12), .12, 'square', .08); await a.t(.24, f => { P.oy = -Math.sin(f * 3.14) * 6; }); } } finally { P.dance = 0; } },
-  async mystery(a) { a.o({ e: 'dizzy', m: 'wavy' }); a.say('Оно… моргнуло внутри', 1.6); await a.t(1.4, () => { P.ox = Math.round(Math.sin(T * 40)); }); P.ox = 0; gag('mystery'); const k = pick(['burp', 'fire', 'float', 'rainbow', 'tiny', 'giant', 'win', 'form']); if (k === 'win') { a.o({ e: 'star', m: 'big', a: 'up' }); a.say('А там была монетка!'); coins(40); Snd.play('buy'); fxh('coin', 8, { vy: -60, g: 100 }); await a.hop(3); } else if (k === 'form') await TOY.wand.run(a, true); else await FXFOOD[k](a); }
+  async mystery(a) { a.o({ e: 'dizzy', m: 'wavy' }); a.say('Оно… моргнуло внутри', 1.6); await a.t(1.4, () => { P.ox = Math.round(Math.sin(T * 40)); }); P.ox = 0; gag('mystery'); const k = pick(['burp', 'fire', 'float', 'rainbow', 'tiny', 'giant', 'win', 'form']); if (k === 'win') { a.o({ e: 'star', m: 'big', a: 'up' }); a.say('А там была монетка!'); coins(20); Snd.play('buy'); fxh('coin', 8, { vy: -60, g: 100 }); await a.hop(3); } else if (k === 'form') await TOY.wand.run(a, true); else await FXFOOD[k](a); }
 };
 
 /* ---------- игрушки ---------- */
@@ -144,6 +144,8 @@ function useItem(it, auto) {
   if (u === 'tub') return auto ? null : startBath();
   if (!auto) ev('use');
   run(async a => {
+    /* своя фраза вместо обычной болтовни */
+    if (o.phr && o.phr.length) { const say0 = a.say.bind(a), t = pick(o.phr); a = Object.create(a); let once = 0; a.say = () => { if (!once++) say0(t, Math.max(2.4, t.length * .08)); }; }
     const front = () => { P.y = it.y + .5; }, up = n => -Math.round(n * itS(it));
     await a.go(it.x, clamp(it.y + 4, 124, 162), 55);
     const A = {
@@ -171,6 +173,7 @@ function useItem(it, auto) {
       async mail() { a.o({ e: 'star', m: 'open', a: 'hold' }); const n = a.prop({ y: 999, draw(c) { c.drawImage(PAPER, Math.round(P.x) - 11, Math.round(P.y) - 24); } }); await a.w(.5); a.say(pick(['«Вы выиграли миллион листиков»', '«Гена колется. Соседи»', '«Скидка 100% на воздух»', '«Привет! Это ты из завтра. Ешь суп»', '«Срочно! Утка не ваша»', '«Носок у нас. Ждите условий»']), 3); await a.w(2.8); a.rm(n); a.o({ e: 'happy', m: 'tongue' }); await a.w(.6); },
       async gnome() { P.x = clamp(it.x + 26, 20, 176); a.o({ e: 'open', m: 'cat', k: -1 }); await a.w(.8); a.o({ e: 'open', m: 'cat', k: 1 }); const x0 = it.x; await a.w(.5); it.x = clamp(it.x + (it.x > 96 ? -22 : 22), 16, 176); Snd.play('place'); await a.w(.6); a.o({ e: 'wow', m: 'o', k: 0 }); fxh('bang', 2); a.say('ОН ШЕВЕЛЬНУЛСЯ!'); await a.w(1.6); it.x = x0; gag('gnome'); a.o({ e: 'smug', m: 'wavy' }); a.say('Аркадий, прекрати.'); await a.w(1.4); }
     };
+    if (o.phr && o.phr.length) a.say();
     if (A[u]) await A[u](); else if (USEX[u]) await USEX[u](a, it); else await a.hop(1);
   });
 }
@@ -198,6 +201,6 @@ function dropGift() {
 }
 function openGift() {
   props = props.filter(p => p !== gift); const x = gift.x; gift = null; S.gift = new Date().toLocaleDateString('sv');
-  const n = ri(60, 110), f = pick(Object.keys(FOOD).filter(k => FOOD[k].t === 'magic')); coins(n); S.food[f] = (S.food[f] || 0) + 1; Snd.play('win'); fx('coin', x, 134, 12, { vy: -70, g: 120, vx: 44 }); fx('star', x, 134, 6, { vy: -50, vx: 40 }); toast(`+${n} монет и «${FOOD[f].n}»`, src(foodSprite(f)));
+  const n = ri(30, 55), f = pick(Object.keys(FOOD).filter(k => FOOD[k].t === 'magic')); coins(n); S.food[f] = (S.food[f] || 0) + 1; Snd.play('win'); fx('coin', x, 134, 12, { vy: -70, g: 120, vx: 44 }); fx('star', x, 134, 6, { vy: -50, vx: 40 }); toast(`+${n} монет и «${FOOD[f].n}»`, src(foodSprite(f)));
   if (!P.busy && !S.pet.sleep) run(async a => { a.o({ e: 'star', m: 'big', a: 'up' }); await a.hop(3, 12); }); refresh();
 }

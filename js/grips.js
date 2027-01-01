@@ -28,12 +28,13 @@ const itS = it => (it.s || 100) / 100, itR = it => it.r || 0, rough = o => o.liv
 /* какие размеры подходят вещи: [меньше нельзя, больше нельзя, шаг] */
 const itLim = o => o.plot ? null : rough(o) ? [100, 200, 50] : [Math.min(100, Math.max(40, Math.ceil(160 / Math.min(o.w, o.h)) * 5)), clamp(Math.floor(Math.min(186 / o.w, (o.c === 'wall' ? 104 : 132) / o.h) * 20) * 5, 100, 250), 5];
 /* середина и размах вещи с учётом размера и поворота. На полу держим нижний край, на стене и коврах середину */
-function itBox(it) { const o = FURN[it.id], k = itS(it), a = itR(it) * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = (c * o.w + s * o.h) * k, h = (s * o.w + c * o.h) * k; return { x: it.x, y: it.y - (o.c === 'wall' || o.c === 'rug' ? o.h : h) / 2, w, h }; }
+function itBox(it) { if (FURN[it.id].tex) return rugBox(it); const o = FURN[it.id], k = itS(it), a = itR(it) * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = (c * o.w + s * o.h) * k, h = (s * o.w + c * o.h) * k; return { x: it.x, y: it.y - (o.c === 'wall' || o.c === 'rug' ? o.h : h) / 2, w, h }; }
 /* точка рисунка вещи (в её точках, от левого верхнего угла) на экране */
 function itPt(it, x, y) { const o = FURN[it.id], b = itBox(it), k = itS(it), a = itR(it) * Math.PI / 180, u = (x - o.w / 2) * k * (it.f ? -1 : 1), v = (y - o.h / 2) * k; return [b.x + u * Math.cos(a) - v * Math.sin(a), b.y + u * Math.sin(a) + v * Math.cos(a)]; }
 const itSpr = (it, s) => fitCv(s, itR(it), itS(it), FURN[it.id].c === 'rug' || FURN[it.id].soft, it.f);
 /* не даём вещи уехать с её места */
 function itFix(it) {
+  if (FURN[it.id].tex) { it.x = Math.round(clamp(it.x, 6, W - 6)); it.y = Math.round(clamp(it.y, FY + 3, H - 3)); return; }
   const o = FURN[it.id], b = itBox(it), q = b.h / 2, d = it.y - b.y, lim = (v, a, e) => a > e ? (a + e) / 2 : clamp(v, a, e); it.x = Math.round(clamp(it.x, 6, W - 6));
   it.y = Math.round(o.c === 'wall' ? lim(b.y, 6 + q, FY + 6 - q) + d : o.c === 'rug' ? clamp(b.y, FY + 14 - q, H - 1 - Math.min(q, 10)) + d : clamp(it.y, o.c === 'floor' ? FY + 4 : 46, H - 1));
 }

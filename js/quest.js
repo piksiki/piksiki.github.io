@@ -189,7 +189,7 @@ class QuestGame {
       ['Спор с эхом', 'Эхо утверждает, что оно было первым.', 'Уступить', () => { this.cash(30); return 'Эхо растрогалось и отдало копилку.'; }, 'Перекричать', () => { if (Math.random() < .5) { const k = one(); if (k) return `Эхо сдалось и подарило «${PERK[k].n}».`; } hurt(); return 'Охрипли. Минус одно сердце.'; }]
     ], e = E[R.v % E.length], end = f => () => { const t = f(); Snd.play('magic'); save(); renderSheet(); setTimeout(() => game === this && modal(`<h2>${e[0]}</h2><p>${t}</p>`, [['Дальше', () => {}, 'pink']]), 60); }; this.dn = false; modal(`<h2>${e[0]}</h2><div class="big"><img src="${src(QS.sphinx[0])}" style="height:110px" alt=""></div><p>${e[1]}</p>`, [[e[2], end(e[3]), 'pink'], [e[4], end(e[5]), 'mint']]);
   }
-  cash(n) { n = Math.round(n * (1 + this.perk('cheesecake') * .4)); this.r.got += n; coins(n); }
+  cash(n) { n = Math.round(n * .6 * (1 + this.perk('cheesecake') * .4)); this.r.got += n; coins(n); }
   addPerk(k) { const r = this.r; r.perks[k] = (r.perks[k] || 0) + 1; if (k === 'melon') { r.max = Math.min(HPMAX, r.max + 1); r.hp = r.max; } if (k === 'donut') this.shield = (this.shield || 0) + 1; renderSheet(); save(); }
   next() {
     const r = this.r; if (this.fade) return; this.dn = false; hideSay(); this.talk = null; if (r.fl + 1 < QFL[r.dn]) { Snd.play('fall'); this.fade = { t: 0, fn: () => { r.fl++; r.rm = 0; r.cl = []; r.sn = [0]; r.us = []; this.enter(); } }; } else { Snd.play('magic'); this.fade = { t: 0, fn: () => this.won() }; }

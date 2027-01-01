@@ -1,6 +1,6 @@
 'use strict';
 /* Питомцы: описание видов + рисование в любой позе, с одеждой и окрасом */
-const PW = 76, PH = 84, PCX = 38, PBY = 78; // холст питомца, центр и линия ног
+const PW = 108, PH = 108, PCX = 54, PBY = 100; // холст питомца, центр и линия ног
 
 const EYES = {
   big: ['.XXX.', 'XWWXX', 'XWWXX', 'XXXXX', 'XCCWX', '.XXX.'],
@@ -261,10 +261,18 @@ function glasses(q, A, lens) {
     k.d.forEach((c, i) => { if (c === '#010101') k.d[i] = null; });
   }, { sh: 0, o: 0 });
 }
+const tidyPos = d => { const o = {}; if (isObj(d)) for (const k in d) { const q = d[k]; if (!Object.prototype.hasOwnProperty.call(WEAR, k) || !isObj(q)) continue; const r = {}, x = Math.round(num0(q.x, 0, -40, 40)), y = Math.round(num0(q.y, 0, -46, 50)), s = Math.round(num0(q.s, 100, 40, 220) / 5) * 5, a = Math.round(num0(q.r, 0, -180, 180)); if (x) r.x = x; if (y) r.y = y; if (s !== 100) r.s = s; if (a) r.r = a; if (q.f) r.f = 1; if (Object.keys(r).length) o[k] = r; } return o; };
 const WCAT = { hat: 'Шапки', eyes: 'Очки', neck: 'На шею', back: 'На спину', make: 'Макияж', dye: 'Окрас' };
 
 /* ---------- сборка кадра ---------- */
 /* p: e глаза, m рот, a лапки, l ноги, s приседание, k взгляд (-1..1), w шевеление */
+/* вещь, которую подогнали в примерочной: рисуем отдельно, крутим и кладём на место. wb: рамки вещей для примерочной */
+function wearAt(g, id, A, q, p, wb) {
+  if (!q && !wb) return WEAR[id].d(g, A); const t = new G(PW, PH); WEAR[id].d(t, A); let x0 = PW, y0 = PH, x1 = -1, y1 = -1; for (let i = 0; i < t.d.length; i++) if (t.d[i]) { const x = i % PW, y = Math.floor(i / PW); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 < 0) return;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, m = p.b ? -1 : 1, X = (x0 + x1 + 1) / 2 + (q ? (q.x || 0) * m : 0), Y = (y0 + y1 + 1) / 2 + (q ? q.y || 0 : 0), k = (q && q.s || 100) / 100, r = (q && q.r || 0) * m; if (wb) { const a = r * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); wb[id] = [X, Y, (c * w + s * h) * k, (s * w + c * h) * k]; }
+  if (!q) return WEAR[id].d(g, A); const cv = newCanvas(w, h); cv.getContext('2d').drawImage(t.cv(), -x0, -y0); const f = k === 1 && !r && !q.f ? cv : fitCv(cv, r, k, WEAR[id].c === 'make', q.f), d = cvD(f).data, a = Math.round(X - f.width / 2), b = Math.round(Y - f.height / 2), H2 = v => v.toString(16).padStart(2, '0');
+  for (let j = 0; j < f.height; j++) for (let i = 0; i < f.width; i++) { const z = (j * f.width + i) * 4; if (d[z + 3] > 127) g.s(a + i, b + j, '#' + H2(d[z]) + H2(d[z + 1]) + H2(d[z + 2])); }
+}
 function drawPet(id, p = {}, wear = {}, dye) {
   const s = SPEC[id], g = new G(PW, PH), C = petColors(s, dye, p);
   const cx = PCX, by = PBY, leg = s.leg || 3, sq = p.s | 0;
@@ -274,7 +282,7 @@ function drawPet(id, p = {}, wear = {}, dye) {
   const A = { cx, by, hw, hh, hy, top: hy - hh, neck: hy + hh - 1, lk, wig, ed: Math.round(hw * (s.wide ? .5 : .46)) };
   A.ey = Math.round(hy - (small ? 2 : 3)) + 1 - (s.eyeUp || 0);
   A.mo = Math.round(hy - (small ? 2 : 3)) + (small ? 6 : 7);
-  const W = c => WEAR[wear[c]];
+  const WP = wear.pos || {}, wb = p.fit ? {} : null, out = () => { const o = g.cv(); if (wb) o.wb = wb; return o; }, W = c => WEAR[wear[c]] && { d: (q, B) => wearAt(q, wear[c], B, WP[wear[c]], p, wb) };
   const hatTop = { ...A, top: A.top - (s.topUp || 0) + (s.topUp ? 0 : 1) };
 
   /* p.b: вид со спины, хвост и рюкзак оказываются спереди */
@@ -322,7 +330,7 @@ function drawPet(id, p = {}, wear = {}, dye) {
     q.on(k => { k.r(cx - hw + 4, A.top + 4, 2, 2, lt(C.main, .85)); });
   });
   if (W('neck') && !s.body) W('neck').d(g, { ...A, neck: A.neck - 3 });
-  if (p.b) { if (W('hat')) W('hat').d(g, hatTop); rear(); return g.cv(); }
+  if (p.b) { if (W('hat')) W('hat').d(g, hatTop); rear(); return out(); }
   /* лицо */
   const kind = p.e || 'open', pal = { X: INK, W: '#ffffff', C: s.eye, b: '#8fd0ff', R: '#ff4f86', Y: '#ffc52e' };
   [-1, 1].forEach(d => {
@@ -336,23 +344,23 @@ function drawPet(id, p = {}, wear = {}, dye) {
   });
   if (!s.noCheek) [-1, 1].forEach(d => g.r(Math.round(cx + lk + d * (A.ed + (small ? 4 : 5))) - 1, A.ey + (small ? 5 : 6) + (s.eyeUp ? 4 : 0), 3, 2, p.red ? '#ff5a6e' : '#ff9fb8'));
   const mk = Array.isArray(wear.make) ? wear.make : [];
-  mk.forEach(m => WEAR[m] && !WEAR[m].top && WEAR[m].d(g, A));
+  mk.forEach(m => WEAR[m] && !WEAR[m].top && wearAt(g, m, A, WP[m], p, wb));
   const mr = MOUTHS[p.m || s.m] || MOUTHS.smile;
   if (!(mk.includes('lips') && ['cat', 'smile', undefined].includes(p.m || s.m)))
     g.a(Math.round(cx + lk + .5 - mr[0].length / 2), A.mo, mr, { X: INK, R: '#e8476a', r: '#ff9fb0', W: '#ffffff' });
-  mk.forEach(m => WEAR[m] && WEAR[m].top && (m !== 'lips' || ['cat', 'smile', undefined].includes(p.m || s.m)) && WEAR[m].d(g, A));
+  mk.forEach(m => WEAR[m] && WEAR[m].top && (m !== 'lips' || ['cat', 'smile', undefined].includes(p.m || s.m)) && wearAt(g, m, A, WP[m], p, wb));
   if (s.over) s.over(g, A, C);
   if (W('eyes')) W('eyes').d(g, A);
   if (W('hat')) W('hat').d(g, hatTop);
   [-1, 1].forEach(d => front(am(d)) && arm(d, am(d)));
-  return g.cv();
+  return out();
 }
 const _pets = new Map();
 function petSprite(id, p, wear, dye) {
-  const k = [id, p.e, p.m, p.a, p.l, p.s, p.k, p.w, p.b, p.red, dye === 'rainbow' ? p.rb : dye, wear && [wear.hat, wear.eyes, wear.neck, wear.back, wear.make]].join('|');
+  const k = [id, p.e, p.m, p.a, p.l, p.s, p.k, p.w, p.b, p.red, p.fit, dye === 'rainbow' ? p.rb : dye, wear && [wear.hat, wear.eyes, wear.neck, wear.back, wear.make, wear.pos ? JSON.stringify(wear.pos) : '']].join('|');
   let c = _pets.get(k);
   if (!c) {
-    if (_pets.size > 900) _pets.clear();
+    if (_pets.size > 600) _pets.clear();
     _pets.set(k, c = drawPet(id, p, wear || {}, dye));
   }
   return c;

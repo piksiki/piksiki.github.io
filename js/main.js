@@ -14,17 +14,17 @@ const onPet = (x, y, m = 4) => S.pet && !P.hide && Math.abs(x - P.x) < 17 * Math
 const itemsAt = (x, y, all) => { const R = S.rooms[S.room], ord = { rug: 0, wall: 1, floor: 2, small: 3 }; return R.items.slice().sort((a, b) => ord[FURN[b.id].c] - ord[FURN[a.id].c] || b.y - a.y).filter(i => { if (i.hide || !all && FURN[i.id].c === 'rug') return false; const r = itemRect(i); return x >= r.x - 1 && x <= r.x + r.w + 1 && y >= r.y - 1 && y <= r.y + r.h + 1; }); };
 const itemAt = (x, y, all) => itemsAt(x, y, all)[0];
 function touchItem(it) {
-  const o = FURN[it.id]; it.wob = T;
-  if (o.live) return liveTouch(it); if (o.use === 'tv') return tvTouch(it);
+  const o = FURN[it.id], id = o.base || it.id; it.wob = T;
+  if (o.live) return liveTouch(it); if (o.use === 'tv') return tvTouch(it); if (o.cab) return cabTouch(it);
   if (o.art) { Snd.play('tap'); return artView(o.art); }
   if (o.bouq) { fx('petal', it.x, it.y - o.h * .7, 9, { vy: 12, vx: 14, life: 2, sway: 14, w: o.w / 3 }); Snd.play('magic'); if (S.pet.st && !P.busy) say(pick(['Пахнет праздником!', 'Это мне? Мне!', 'Нюх-нюх. Апчхи!']), 2); return; }
   if (o.glow) { it.off = it.off ? 0 : 1; Snd.tone(it.off ? 420 : 760, .05, 'square', .14); if (!it.off) fx('spark', it.x, it.y - o.h + 8, 4); ev('lamp'); save(); if (!o.use && !o.say) return; }
   if (o.use && !S.pet.sleep) return useItem(it);
   if (touchDecor(it)) return;
-  if (it.id === 'clock') { say(`Сейчас ${new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })}`, 2); Snd.play('call'); }
-  else if (['plant1', 'tree', 'flowers', 'flowerbed'].includes(it.id)) { fx('leaf', it.x, it.y - o.h * .6, 7, { vy: 10, g: 20, life: 1.6, sway: 14, w: o.w / 3 }); Snd.play('rub'); if (it.id === 'tree' && Math.random() < .35 && (!S.appT || Date.now() - S.appT > 6e4)) { S.appT = Date.now(); S.food.strawb = (S.food.strawb || 0) + 1; toast('С яблони упала… клубника?!', src(foodSprite('strawb'))); } }
-  else if (it.id === 'sakura') { fx('petal', it.x, it.y - 44, 16, { vy: 12, vx: 20, life: 3, sway: 18, w: 22 }); Snd.play('magic'); }
-  else if (it.id.startsWith('window')) { say(pick(['Там погода!', 'Вижу соседа. Он видит меня', { night: 'Звёздочки!', day: 'Солнышко!', dawn: 'Рассвет!', dusk: 'Закат!' }[tod()]]), 1.6); Snd.play('tap'); }
+  if (id === 'clock') { say(`Сейчас ${new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })}`, 2); Snd.play('call'); }
+  else if (['plant1', 'tree', 'flowers', 'flowerbed'].includes(id)) { fx('leaf', it.x, it.y - o.h * .6, 7, { vy: 10, g: 20, life: 1.6, sway: 14, w: o.w / 3 }); Snd.play('rub'); if (id === 'tree' && Math.random() < .35 && (!S.appT || Date.now() - S.appT > 6e4)) { S.appT = Date.now(); S.food.strawb = (S.food.strawb || 0) + 1; toast('С яблони упала… клубника?!', src(foodSprite('strawb'))); } }
+  else if (id === 'sakura') { fx('petal', it.x, it.y - 44, 16, { vy: 12, vx: 20, life: 3, sway: 18, w: 22 }); Snd.play('magic'); }
+  else if (id.startsWith('window')) { say(pick(['Там погода!', 'Вижу соседа. Он видит меня', { night: 'Звёздочки!', day: 'Солнышко!', dawn: 'Рассвет!', dusk: 'Закат!' }[tod()]]), 1.6); Snd.play('tap'); }
   else Snd.play('place');
 }
 view.addEventListener('pointerdown', e => {

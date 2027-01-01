@@ -20,7 +20,7 @@ function spawnFriends() {
   return RES.map(r => r.id).sort(() => Math.random() - .5).slice(0, 6).map((id, i) => { const x = at[i][0] * TL + 8, y = at[i][1] * TL + 11; return { id, sp: resOf(id).sp, wear: resOf(id).wear, x, y, hx: x, hy: y, k: 0, t: rnd(1, 4), hi: 0 }; });
 }
 /* просьбы: житель хочет конкретную вещь из кладовки */
-function askOf(id) { if (!S.ask[id]) { const f = pick(Object.keys(FOOD).filter(k => FOOD[k].t !== 'magic')); S.ask[id] = { f, r: 25 + FOOD[f].pr * 2 }; } return S.ask[id]; }
+function askOf(id) { if (!S.ask[id]) { const f = pick(Object.keys(FOOD).filter(k => FOOD[k].t !== 'magic')); S.ask[id] = { f, r: 10 + Math.round(FOOD[f].pr * 1.6) }; } return S.ask[id]; }
 function talkAnim(f, txt, me, heart) {
   return run(async a => {
     P.k = Math.sign(f.x - P.x) || 1; f.path = null; f.back = P.back = false; f.t = 9; f.k = -P.k; f.hi = T + 2.6; a.o({ e: 'happy', m: 'open', a: 'wave', k: P.k });
