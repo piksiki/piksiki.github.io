@@ -98,7 +98,7 @@ jobs:
         with: { node-version: 24 }
       - uses: actions/download-artifact@v8
         with: { name: setup-Mac, path: desktop/dist }
-      - run: npm install --no-audit --no-fund --no-save playwright-core@1.66.1 --omit=dev
+      - run: npm install --no-audit --no-fund --ignore-scripts
       - run: |
           hdiutil attach dist/Piksiki-Mac.dmg -mountpoint /tmp/dmg -nobrowse -quiet
           cp -R /tmp/dmg/Piksiki.app /Applications/; uname -m
