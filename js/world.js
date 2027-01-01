@@ -147,7 +147,7 @@ Object.assign(Town, {
   act(s) {
     const k = s.k; P.path = null; if (s.f) return greet(s.f);
     if (k === 'home') return wipe(() => { S.room = 'living'; scene = ''; stopActs(); P.x = 96; P.y = 148; goHome('living'); });
-    if (k === 'fountain') { P.back = false; this.hard = S.coins >= 10; return wish(); } if (k === 'portal') return Quest.menu(); if (k === 'work') return wipe(() => Craft.open()); if (k === 'pier') return Arc.start('fish');
+    if (k === 'fountain') { P.back = false; this.hard = S.coins >= 10; return wish(); } if (k === 'portal') return Quest.portal(); if (k === 'work') return wipe(() => Craft.open()); if (k === 'pier') return Arc.start('fish');
     if (k === 'news') { P.back = false; Snd.play('open'); sayAt = [33 * TL, 18 * TL + 6]; say(pick(news()), 6); setTimeout(() => { if (scene === 'town' && sayAt && sayAt[0] === 33 * TL) sayAt = null; }, 6000); return; }
     if (k.startsWith('n_')) { Snd.play('tap'); return say(NOTE[k.slice(2)], 4); }
     if (BLD[k] && BLD[k].res) { P.y = Math.max(P.y, doorY(k) + 2); P.path = null; Snd.play('place'); Snd.tone(300, .06, 'square', .1, .15); const r = resOf(k), f = friends.find(q => q.id === k); fx('note', P.x, P.y - 40, 2); return say(f ? `Никого. ${r.n} гуляет где-то в городе` : pick([`Тук-тук! «${r.l[0]}»`, `Тук-тук! «Я в ванной! Приходи потом!»`, `За дверью пахнет пирогом`]), 3); }

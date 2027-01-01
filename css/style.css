@@ -288,7 +288,9 @@ button,.it,.btn,select{cursor:var(--cur)}
 .row.go{width:100%;text-align:left;color:var(--ink);font:inherit}.row.go:hover{filter:brightness(1.05)}.row.go .t b,.row.go .t i{display:block;font-style:normal}.row.go .t i{font-size:17px;font-weight:400}
 #place{position:absolute;left:10px;top:-60px;z-index:5;background:none;color:var(--ink);font-size:23px;font-weight:700;padding:8px 20px 9px;border:1px solid transparent;border-image:var(--s-card) 7 fill/14px;pointer-events:none;visibility:hidden}
 #place.on{animation:place 2.9s steps(24) both}
+body.dun #place{left:0;right:0;width:max-content;margin:0 auto}body.dun #place.on{animation-name:placeq}
 @keyframes place{0%{top:-60px;visibility:visible}14%,82%{top:10px}100%{top:-60px;visibility:visible}}
+@keyframes placeq{0%{top:-60px;visibility:visible}14%,82%{top:72px}100%{top:-60px;visibility:visible}}
 #stwrap{position:relative;overflow:hidden;box-shadow:0 0 0 3px var(--ink);line-height:0}#stwrap #stcv{box-shadow:none}
 #stgrid,#stmid{position:absolute;inset:0;pointer-events:none}#stgrid[hidden],#stmid[hidden]{display:none}
 #stgrid{background-image:linear-gradient(90deg,rgba(43,29,82,.13) 1px,transparent 1px),linear-gradient(rgba(43,29,82,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(43,29,82,.3) 1px,transparent 1px),linear-gradient(rgba(43,29,82,.3) 1px,transparent 1px)}
@@ -379,3 +381,9 @@ button,.it,.btn,select{cursor:var(--cur)}
 .tg:not(.t-col):has(>.bi){display:inline-flex;align-items:center;justify-content:center;gap:5px}.tg .bi{height:18px}
 .sws{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:5px}.sws .it{min-height:0;height:42px;padding:0;display:grid;place-items:center}.sws .sw{width:24px;height:24px;margin:0}
 .t-col .bi{display:inline-block;vertical-align:-4px;margin-right:4px}
+/* пикси-квест: карта этажа и короткая кнопка выхода */
+.qmap{text-align:center;margin:4px 0 8px}.qmap img{max-width:100%;image-rendering:pixelated;border-radius:6px;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.qleg{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;margin-bottom:12px;font-size:17px}.qleg span{display:inline-flex;align-items:center;gap:5px}.qleg img{width:22px;height:22px;object-fit:contain;image-rendering:pixelated}
+#exit.sm{font-size:0;gap:0;padding:2px 6px 4px;min-height:38px;min-width:40px;justify-content:center}#exit.sm .bi{margin:0}
+body.dun #toast{top:auto;bottom:8px;left:8px;right:84px;align-items:flex-start;transform:none}
+@media (max-width:560px){#exit.sm{min-width:32px;right:2px;padding:2px 2px 4px}}
